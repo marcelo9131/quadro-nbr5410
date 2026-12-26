@@ -1,0 +1,6 @@
+id;descricao;tipo;potencia_va;fator_potencia;tensao_v;fases;comprimento_m;metodo_instalacao
+C1;Iluminação Social;iluminacao;600;1.0;127;1;18;B1
+C2;TUGs Sala e Quartos;tug;1800;0.92;127;1;22;B1
+C3;Chuveiro Banheiro Social;tue;5500;1.0;220;2;12;B1
+C4;Ar-Condicionado Split 12k;tue;1450;0.85;220;2;19;B1
+C5;Forno Elétrico;tue;2400;0.95;220;2;14;B1
