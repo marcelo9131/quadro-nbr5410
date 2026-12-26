@@ -1,0 +1,41 @@
+#### Arquivo B: `examples/residencia-exemplo.json` (modelo de dados inicial)
+```json
+{
+  "projeto": "Residência Exemplo - QDC-01",
+  "norma": "ABNT NBR 5410",
+  "sistema": "trifasico",
+  "tensao_fase_neutro": 127,
+  "tensao_fase_fase": 220,
+  "circuitos": [
+    {
+      "id": "C1",
+      "descricao": "Iluminação Social",
+      "tipo": "iluminacao",
+      "potencia_va": 600,
+      "fator_potencia": 1.0,
+      "tensao_v": 127,
+      "comprimento_m": 18,
+      "metodo_instalacao": "B1"
+    },
+    {
+      "id": "C2",
+      "descricao": "TUGs Sala e Quartos",
+      "tipo": "tug",
+      "potencia_va": 1800,
+      "fator_potencia": 0.8,
+      "tensao_v": 127,
+      "comprimento_m": 22,
+      "metodo_instalacao": "B1"
+    },
+    {
+      "id": "C3",
+      "descricao": "Chuveiro Banheiro Social",
+      "tipo": "tue",
+      "potencia_va": 5500,
+      "fator_potencia": 1.0,
+      "tensao_v": 220,
+      "comprimento_m": 12,
+      "metodo_instalacao": "B1"
+    }
+  ]
+}
