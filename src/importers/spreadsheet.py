@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from src.core.loads import design_current
+from src.core.sizing import size_circuit
 
 
 def _detect_delimiter(sample: str) -> str:
@@ -16,7 +17,7 @@ def _detect_delimiter(sample: str) -> str:
 
 
 def load_schedule_csv(csv_path: str | Path, project_name: str = "Projeto Importado") -> dict[str, Any]:
-    """Read a CSV load schedule and return a structured projeto.json dictionary."""
+    """Read a CSV load schedule, run NBR 5410 sizing, and return a projeto.json dictionary."""
     path = Path(csv_path)
     if not path.exists():
         raise FileNotFoundError(f"Load schedule not found: {path}")
@@ -35,14 +36,23 @@ def load_schedule_csv(csv_path: str | Path, project_name: str = "Projeto Importa
             tensao_v = float(str(row["tensao_v"]).replace(",", "."))
             fases = int(row.get("fases", 1))
             comprimento_m = float(str(row.get("comprimento_m", "10")).replace(",", "."))
+            tipo = row.get("tipo", "tug").strip().lower()
 
             ib = design_current(power_va=potencia_va, voltage_v=tensao_v, phases=fases)
+            sizing = size_circuit(
+                ib_a=ib,
+                voltage_v=tensao_v,
+                length_m=comprimento_m,
+                circuit_type=tipo,
+                phases=fases,
+                power_factor=fator_potencia,
+            )
 
             circuitos.append(
                 {
                     "id": row["id"].strip(),
                     "descricao": row["descricao"].strip(),
-                    "tipo": row.get("tipo", "tug").strip().lower(),
+                    "tipo": tipo,
                     "potencia_va": potencia_va,
                     "fator_potencia": fator_potencia,
                     "tensao_v": tensao_v,
@@ -50,6 +60,7 @@ def load_schedule_csv(csv_path: str | Path, project_name: str = "Projeto Importa
                     "comprimento_m": comprimento_m,
                     "metodo_instalacao": row.get("metodo_instalacao", "B1").strip().upper(),
                     "corrente_projeto_a": ib,
+                    **sizing,
                 }
             )
 
