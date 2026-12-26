@@ -1,0 +1,2576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EletroCAD NBR 5410 — v2.0</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter & JetBrains Mono para estética de engenharia/CAD -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cad: {
+              950: '#0b0f19',
+              900: '#111827',
+              800: '#1e293b',
+              700: '#334155',
+              accent: '#38bdf8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f19;
+      color: #f1f5f9;
+    }
+
+    /* Scrollbar sutil estilo CAD */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Papel técnico claro para visualizações vetoriais e prancha */
+    .technical-paper {
+      background-color: #ffffff;
+      color: #0f172a;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .prancha-paper {
+      background-color: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transform-origin: top left;
+      transition: transform 0.15s ease-out;
+    }
+
+    /* Margens normativas ABNT NBR 16752 (esquerda 25mm, demais 10mm ou 7mm no A3) */
+    .prancha-outer-margin {
+      padding: 10px 10px 10px 30px; /* proporcional à visualização de tela */
+      position: relative;
+      background: #ffffff;
+    }
+    .prancha-outer-margin.format-A3 {
+      padding: 8px 8px 8px 28px;
+    }
+    .prancha-double-frame {
+      border: 2.2px solid #0f172a;
+      outline: 1px solid #0f172a;
+      outline-offset: 2px;
+    }
+    .fold-mark-top,
+    .fold-mark-bottom {
+      position: absolute;
+      width: 1px;
+      height: 7px;
+      background: #64748b;
+      pointer-events: none;
+    }
+    .fold-mark-top { top: 0; }
+    .fold-mark-bottom { bottom: 0; }
+
+    /* Regras de impressão para gerar PDF vetorial limpo apenas da prancha */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 0mm;
+      }
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .print-only-area {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow: visible !important;
+      }
+      #prancha-zoom-wrapper {
+        width: 100% !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+      .prancha-paper {
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        transform: none !important;
+        margin: 0 !important;
+        page-break-inside: avoid;
+      }
+      .prancha-outer-margin {
+        padding: 10mm 10mm 10mm 25mm !important;
+      }
+      .prancha-outer-margin.format-A3 {
+        padding: 7mm 7mm 7mm 25mm !important;
+      }
+      .tab-panel {
+        display: none !important;
+      }
+      #panel-prancha {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra de Navegação Superior (Estilo Software CAD/BIM) -->
+  <header class="no-print bg-cad-900 border-b border-cad-700/80 sticky top-0 z-40">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-900/40">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">EletroCAD <span class="text-sky-400">NBR 5410</span></h1>
+            <button onclick="openChangelogModal()" class="text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition" title="Ver notas da versão e histórico de mudanças">v2.0</button>
+            <span class="hidden sm:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">CAD + BIM Ready</span>
+          </div>
+          <p class="text-xs text-slate-400" id="header-subtitle">QDC-01 • Residencial/Comercial • 127/220V Trifásico</p>
+        </div>
+      </div>
+
+      <!-- Ações Globais -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openConfigModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cad-800 hover:bg-cad-700 text-slate-200 border border-cad-700 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Dados do Projeto
+        </button>
+
+        <button onclick="exportJSON()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 transition flex items-center gap-1.5" title="Exportar arquivo mestre JSON para Python/Dynamo/Revit">
+          <span>Exportar .JSON</span>
+        </button>
+
+        <label class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cad-800 hover:bg-cad-700 text-slate-200 border border-cad-700 transition cursor-pointer flex items-center gap-1.5" title="Importar projeto JSON salvo ou vindo do Revit">
+          <span>Importar .JSON</span>
+          <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </label>
+
+        <button onclick="exportDXF()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition flex items-center gap-1.5 shadow shadow-amber-900/30">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar .DXF (AutoCAD)
+        </button>
+
+        <button onclick="printPrancha()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Imprimir / PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegação por Abas -->
+    <div class="max-w-[1600px] mx-auto px-4 flex gap-1 overflow-x-auto border-t border-cad-800">
+      <button data-tab="cargas" onclick="switchTab('cargas')" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-sky-400 text-sky-400 whitespace-nowrap transition">
+        1. Relação de Cargas &amp; NBR 5410
+      </button>
+      <button data-tab="painel" onclick="switchTab('painel')" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        2. Layout do Painel (DIN)
+      </button>
+      <button data-tab="unifilar" onclick="switchTab('unifilar')" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        3. Diagrama Unifilar
+      </button>
+      <button data-tab="bom" onclick="switchTab('bom')" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        4. Lista de Materiais (BOM)
+      </button>
+      <button data-tab="prancha" onclick="switchTab('prancha')" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        5. Prancha Técnica (A1/A2/A3)
+      </button>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 py-5">
+
+    <!-- Banner de Notificação (Substitui alert()) -->
+    <div id="toast" class="no-print hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-slate-900 border border-sky-500/50 text-sky-100 text-sm shadow-2xl flex items-center gap-2.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+      <span id="toast-msg">Ação concluída</span>
+    </div>
+
+    <!-- Cards de Resumo Executivo (sempre visíveis fora da impressão) -->
+    <section class="no-print grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-5">
+      <div class="bg-cad-900 border border-cad-700/80 rounded-xl p-3">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400">Potência Total</p>
+        <p class="text-lg font-bold font-mono text-white" id="kpi-potencia">0 VA</p>
+        <p class="text-[11px] text-slate-400" id="kpi-watts">0 W</p>
+      </div>
+      <div class="bg-cad-900 border border-cad-700/80 rounded-xl p-3">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400">Disjuntor Geral</p>
+        <p class="text-lg font-bold font-mono text-sky-400" id="kpi-geral">3P 63A</p>
+        <p class="text-[11px] text-slate-400" id="kpi-alim">Alim. 16 mm²</p>
+      </div>
+      <div class="bg-cad-900 border border-cad-700/80 rounded-xl p-3">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400">Circuitos Ativos</p>
+        <p class="text-lg font-bold font-mono text-white" id="kpi-circuitos">0</p>
+        <p class="text-[11px] text-slate-400" id="kpi-reservas">+0 reserva(s) DIN</p>
+      </div>
+      <div class="bg-cad-900 border border-cad-700/80 rounded-xl p-3">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400">Desequilíbrio R-S-T</p>
+        <p class="text-lg font-bold font-mono" id="kpi-deseq">0,0%</p>
+        <p class="text-[11px] text-slate-400">Meta NBR: &lt; 10%</p>
+      </div>
+      <div class="bg-cad-900 border border-cad-700/80 rounded-xl p-3">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400">Quadro Sugerido</p>
+        <p class="text-lg font-bold font-mono text-amber-400" id="kpi-quadro">24 mód.</p>
+        <p class="text-[11px] text-slate-400" id="kpi-modulos">0 mód. ocupados</p>
+      </div>
+      <div class="bg-cad-900 border border-cad-700/80 rounded-xl p-3">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400">Método / Temp.</p>
+        <p class="text-lg font-bold font-mono text-emerald-400" id="kpi-metodo">B1 / 30°C</p>
+        <p class="text-[11px] text-slate-400" id="kpi-fct">FCT = 1,00</p>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 1: RELAÇÃO DE CARGAS & CÁLCULO NBR 5410 ==================== -->
+    <section id="panel-cargas" class="tab-panel space-y-5">
+      <!-- Barra de Equilíbrio de Fases R-S-T -->
+      <div class="bg-cad-900 border border-cad-700/80 rounded-xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Balanceamento de Fases (R - S - T)</h2>
+            <p class="text-xs text-slate-400">Distribuição automática de potência aparente (VA) entre as fases do sistema.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="autoBalancePhases()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+              Auto-Balancear Fases (R-S-T)
+            </button>
+            <button onclick="openCircuitModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              + Adicionar Circuito
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="phase-bars">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Tabela de Circuitos -->
+      <div class="bg-cad-900 border border-cad-700/80 rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-cad-700/80 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-white">Relação de Cargas e Dimensionamento (ABNT NBR 5410 — Cobre PVC 70°C)</h2>
+          <span class="text-[11px] font-mono text-slate-400">Critérios: Ampacidade × FCT × FCA • Queda ΔV ≤ 4% • Seção mín.</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-cad-800/80 text-slate-300 border-b border-cad-700 font-semibold">
+                <th class="px-3 py-2.5">Nº</th>
+                <th class="px-3 py-2.5">Descrição</th>
+                <th class="px-3 py-2.5">Tipo</th>
+                <th class="px-3 py-2.5">Sist. / V</th>
+                <th class="px-3 py-2.5">Fase(s)</th>
+                <th class="px-3 py-2.5 text-right">Pot. (VA)</th>
+                <th class="px-3 py-2.5 text-right">cos φ</th>
+                <th class="px-3 py-2.5 text-right">Ib (A)</th>
+                <th class="px-3 py-2.5 text-right">Comp. (m)</th>
+                <th class="px-3 py-2.5 text-center">Agrup.</th>
+                <th class="px-3 py-2.5 text-right">I'b (A)</th>
+                <th class="px-3 py-2.5 text-center">Cabo (mm²)</th>
+                <th class="px-3 py-2.5 text-center">Disjuntor</th>
+                <th class="px-3 py-2.5 text-center">DR</th>
+                <th class="px-3 py-2.5 text-right">ΔV (%)</th>
+                <th class="px-3 py-2.5 text-center">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="circuits-tbody" class="divide-y divide-cad-800 font-mono">
+              <!-- Renderizado via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 2: LAYOUT DO PAINEL (TRILHO DIN) ==================== -->
+    <section id="panel-painel" class="tab-panel hidden space-y-4">
+      <div class="bg-cad-900 border border-cad-700/80 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Layout Frontal do Quadro de Distribuição (DIN / Espinha de Peixe)</h2>
+          <p class="text-xs text-slate-400">Representação vetorial proporcional com componentes detalhados, catálogo real de fabricantes e interligação dos cabos.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <div class="flex items-center gap-1.5">
+            <label for="panel-type-select" class="text-slate-400">Topologia:</label>
+            <select id="panel-type-select" onchange="updatePanelConfig()" class="bg-cad-800 border border-cad-700 rounded-lg px-2.5 py-1 text-white font-mono text-xs">
+              <option value="DIN">Trilho DIN</option>
+              <option value="ESPINHA">Espinha de Peixe</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="panel-catalog-select" class="text-slate-400">Catálogo:</label>
+            <select id="panel-catalog-select" onchange="updatePanelConfig()" class="bg-cad-800 border border-cad-700 rounded-lg px-2.5 py-1 text-white font-mono text-xs">
+              <option value="auto">Automático (p/ módulos)</option>
+              <option value="tigre-24">Tigre QDG 24 mód. (330×395×100 mm)</option>
+              <option value="schneider-36">Schneider Pragma 36 mód. (426×540×140 mm)</option>
+              <option value="steck-48">Steck S48 48 mód. (430×650×120 mm)</option>
+              <option value="cemar-60">Cemar/Legrand 60 mód. (500×750×150 mm)</option>
+            </select>
+          </div>
+          <label class="flex items-center gap-1.5 cursor-pointer bg-cad-800 border border-cad-700 rounded-lg px-2 py-1 text-sky-300">
+            <input id="panel-show-n" type="checkbox" checked onchange="updatePanelConfig()" class="w-3.5 h-3.5 accent-sky-500" />
+            <span>Barra N</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer bg-cad-800 border border-cad-700 rounded-lg px-2 py-1 text-emerald-300">
+            <input id="panel-show-pe" type="checkbox" checked onchange="updatePanelConfig()" class="w-3.5 h-3.5 accent-emerald-500" />
+            <span>Barra PE</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer bg-cad-800 border border-cad-700 rounded-lg px-2 py-1 text-amber-300" title="Exibir barramento tipo pente nos trilhos DIN">
+            <input id="panel-show-pente" type="checkbox" checked onchange="updatePanelConfig()" class="w-3.5 h-3.5 accent-amber-500" />
+            <span>Barr. Pente</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer bg-cad-800 border border-cad-700 rounded-lg px-2 py-1 text-indigo-300" title="Usar ou não IDR Geral no quadro">
+            <input id="panel-show-idr" type="checkbox" checked onchange="updatePanelConfig()" class="w-3.5 h-3.5 accent-indigo-500" />
+            <span>IDR Geral</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer bg-cad-800 border border-cad-700 rounded-lg px-2 py-1 text-slate-200" title="Exibir ou ocultar os cabos de ligação no layout DIN">
+            <input id="panel-show-cabos" type="checkbox" checked onchange="updatePanelConfig()" class="w-3.5 h-3.5 accent-sky-500" />
+            <span>Cabos</span>
+          </label>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-red-600 inline-block"></span> R</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-500 inline-block"></span> S</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-sky-600 inline-block"></span> T</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-indigo-600 inline-block"></span> DR</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-600 inline-block"></span> DPS</span>
+        </div>
+      </div>
+
+      <div class="technical-paper rounded-xl border border-cad-700 p-4 overflow-x-auto flex justify-center">
+        <div id="din-svg-container" class="w-full max-w-[1150px]"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 3: DIAGRAMA UNIFILAR (SVG) ==================== -->
+    <section id="panel-unifilar" class="tab-panel hidden space-y-4">
+      <div class="bg-cad-900 border border-cad-700/80 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Diagrama Unifilar Geral (Padrão ABNT)</h2>
+          <p class="text-xs text-slate-400">Gerado automaticamente a partir da relação de cargas. Exporte em .DXF para editar diretamente no AutoCAD ou importar em Drafting View no Revit.</p>
+        </div>
+        <button onclick="exportDXF()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+          Baixar Unifilar em .DXF
+        </button>
+      </div>
+
+      <div class="technical-paper rounded-xl border border-cad-700 p-4 overflow-x-auto flex justify-center">
+        <div id="unifilar-svg-container" class="w-full"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 4: LISTA DE MATERIAIS (BOM) ==================== -->
+    <section id="panel-bom" class="tab-panel hidden space-y-4">
+      <div class="bg-cad-900 border border-cad-700/80 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Lista de Materiais Consolidada (BOM)</h2>
+          <p class="text-xs text-slate-400">Estimativa quantitativa automática com reserva técnica de 10% nos cabos e cores conforme ABNT NBR 5410.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportCSV('cargas')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cad-800 hover:bg-cad-700 text-slate-200 border border-cad-700 transition">
+            Exportar Cargas (.CSV)
+          </button>
+          <button onclick="exportCSV('bom')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+            Exportar Materiais (.CSV)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-cad-900 border border-cad-700/80 rounded-xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-cad-700/80 bg-cad-800/60">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300">Quadro, Proteções &amp; Acessórios</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-cad-700 text-slate-400">
+                  <th class="px-4 py-2">Item / Especificação</th>
+                  <th class="px-4 py-2 text-center">Unid.</th>
+                  <th class="px-4 py-2 text-right">Qtd.</th>
+                </tr>
+              </thead>
+              <tbody id="bom-prot-tbody" class="divide-y divide-cad-800"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-cad-900 border border-cad-700/80 rounded-xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-cad-700/80 bg-cad-800/60">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-300">Condutores Elétricos (Cobre 450/750V PVC 70°C)</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-cad-700 text-slate-400">
+                  <th class="px-4 py-2">Seção / Cor Padrão</th>
+                  <th class="px-4 py-2 text-center">Unid.</th>
+                  <th class="px-4 py-2 text-right">Qtd. Est.</th>
+                </tr>
+              </thead>
+              <tbody id="bom-cabos-tbody" class="divide-y divide-cad-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 5: PRANCHA TÉCNICA (A1 / A2 / A3) ==================== -->
+    <section id="panel-prancha" class="tab-panel hidden space-y-4">
+      <!-- Barra de Ferramentas da Prancha -->
+      <div class="no-print bg-cad-900 border border-cad-700/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <h2 class="text-sm font-semibold text-white">Prancha Técnica <span class="text-sky-400 text-xs font-mono">(ABNT NBR 16752)</span></h2>
+          <select id="sheet-format" onchange="updateSheetFormat()" class="bg-cad-800 border border-cad-700 text-slate-100 text-xs rounded-lg px-3 py-1.5 font-mono">
+            <option value="A1">A1 — 841 × 594 mm</option>
+            <option value="A2">A2 — 594 × 420 mm</option>
+            <option value="A3" selected>A3 — 420 × 297 mm</option>
+          </select>
+
+          <!-- Controles de Zoom -->
+          <div class="flex items-center bg-cad-800 border border-cad-700 rounded-lg overflow-hidden">
+            <button onclick="changePranchaZoom(-0.1)" class="px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:bg-cad-700 transition" title="Reduzir Zoom">−</button>
+            <span id="prancha-zoom-label" class="px-2.5 py-1.5 text-xs font-mono text-sky-300 border-x border-cad-700 min-w-[54px] text-center">100%</span>
+            <button onclick="changePranchaZoom(0.1)" class="px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:bg-cad-700 transition" title="Aumentar Zoom">+</button>
+            <button onclick="fitPranchaToScreen()" class="px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-cad-700 border-l border-cad-700 transition">Ajustar à Tela</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="toggleStampEditor()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cad-800 hover:bg-cad-700 text-sky-300 border border-sky-500/40 transition flex items-center gap-1.5">
+            <span>Editar Carimbo &amp; Revisões</span>
+          </button>
+          <button onclick="exportDXF()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+            Baixar .DXF (AutoCAD)
+          </button>
+          <button onclick="printPrancha()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+            Imprimir / Salvar PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Painel Retrátil: Editor de Carimbo ABNT & Tabela de Revisões -->
+      <div id="stamp-editor-panel" class="no-print hidden bg-cad-900 border border-sky-500/40 rounded-xl p-4 space-y-4">
+        <div class="flex items-center justify-between border-b border-cad-800 pb-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300">Dados do Carimbo / Selo Técnico (Atualização em Tempo Real)</h3>
+          <button onclick="toggleStampEditor()" class="text-xs text-slate-400 hover:text-white">Ocultar painel</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">Empreendimento / Obra / Cliente</label>
+            <input id="st-obra" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2.5 py-1.5 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Endereço / Local</label>
+            <input id="st-local" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2.5 py-1.5 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Título do Desenho</label>
+            <input id="st-titulo" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2.5 py-1.5 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Empresa / Escritório</label>
+            <input id="st-empresa" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2.5 py-1.5 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Responsável Técnico (Nome / Título)</label>
+            <input id="st-rt" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2.5 py-1.5 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Registro (CAU / CREA)</label>
+            <input id="st-registro" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2.5 py-1.5 text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Nº RRT / ART</label>
+            <input id="st-rrt" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2.5 py-1.5 text-white font-mono" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-slate-400 mb-1">Escala</label>
+              <input id="st-escala" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2 py-1.5 text-white font-mono" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Folha</label>
+              <input id="st-folha" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2 py-1.5 text-white font-mono" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Rev.</label>
+              <input id="st-rev" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2 py-1.5 text-white font-mono" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Código do Arquivo</label>
+            <input id="st-codigo" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2.5 py-1.5 text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Data</label>
+            <input id="st-data" type="text" oninput="syncStampFromInputs()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-2.5 py-1.5 text-white font-mono" />
+          </div>
+          <!-- Adicionar Nova Revisão -->
+          <div class="sm:col-span-2 flex flex-wrap items-end gap-2 bg-cad-800/60 border border-cad-700 rounded-lg p-2">
+            <div class="flex-1 min-w-[140px]">
+              <label class="block text-[10px] text-slate-400 mb-0.5">Descrição da Nova Revisão</label>
+              <input id="new-rev-desc" type="text" placeholder="Ex: Ajuste de carga do Chuveiro" class="w-full bg-cad-900 border border-cad-700 rounded px-2 py-1 text-white text-xs" />
+            </div>
+            <div class="w-24">
+              <label class="block text-[10px] text-slate-400 mb-0.5">Por</label>
+              <input id="new-rev-por" type="text" placeholder="RT" class="w-full bg-cad-900 border border-cad-700 rounded px-2 py-1 text-white text-xs" />
+            </div>
+            <button onclick="addRevision()" class="px-3 py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs">+ Add Revisão</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Área de Visualização da Folha Técnica com Zoom -->
+      <div id="prancha-zoom-wrapper" class="print-only-area bg-slate-800/60 rounded-xl border border-cad-700 p-4 overflow-auto flex justify-start items-start min-h-[600px]">
+        <div id="prancha-sheet" class="prancha-paper prancha-outer-margin format-A3 w-[1240px] flex-shrink-0 mx-auto">
+          <!-- Marcas sutis de dobra/corte (padrão ABNT) -->
+          <span class="fold-mark-top" style="left: 25%"></span>
+          <span class="fold-mark-top" style="left: 50%"></span>
+          <span class="fold-mark-top" style="left: 75%"></span>
+          <span class="fold-mark-bottom" style="left: 25%"></span>
+          <span class="fold-mark-bottom" style="left: 50%"></span>
+          <span class="fold-mark-bottom" style="left: 75%"></span>
+
+          <!-- Dupla Moldura Normativa -->
+          <div class="prancha-double-frame p-2.5 flex flex-col gap-2.5 bg-white text-slate-900">
+            <!-- Faixa Superior da Folha -->
+            <div class="flex items-center justify-between border-b border-slate-900 pb-1 text-[9.5px] font-mono">
+              <span class="font-bold tracking-wide">PROJETO DE INSTALAÇÕES ELÉTRICAS DE BAIXA TENSÃO — ABNT NBR 5410</span>
+              <span id="sheet-badge-format" class="font-semibold text-slate-700">FOLHA: A3 (420 × 297 mm) • MARGEM ESQ.: 25 mm • DEM.: 7 mm</span>
+            </div>
+
+            <!-- Grid Modular Principal (7 Áreas Técnicas) -->
+            <div class="grid grid-cols-12 gap-2.5">
+              <!-- 01 - DIAGRAMA UNIFILAR -->
+              <div class="col-span-7 border border-slate-900 flex flex-col">
+                <div class="bg-slate-900 text-white text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 flex justify-between">
+                  <span>01 — Diagrama Unifilar Geral</span>
+                  <span class="font-mono font-normal text-slate-300">ESCALA: S/E</span>
+                </div>
+                <div id="prancha-unifilar" class="p-1.5 w-full overflow-hidden flex-1 flex items-center justify-center"></div>
+              </div>
+
+              <!-- 02 - LAYOUT DO QUADRO (TRILHO DIN) -->
+              <div class="col-span-5 border border-slate-900 flex flex-col">
+                <div class="bg-slate-900 text-white text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 flex justify-between">
+                  <span>02 — Layout do Quadro (Trilho DIN)</span>
+                  <span class="font-mono font-normal text-slate-300">1 MÓD. = 18 mm</span>
+                </div>
+                <div id="prancha-din" class="p-1.5 w-full overflow-hidden flex-1 flex items-center justify-center"></div>
+              </div>
+
+              <!-- 03 - RELAÇÃO DE CARGAS -->
+              <div class="col-span-8 border border-slate-900 flex flex-col">
+                <div class="bg-slate-900 text-white text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 flex justify-between">
+                  <span>03 — Relação de Cargas e Dimensionamento (NBR 5410)</span>
+                  <span class="font-mono font-normal text-slate-300">COBRE / PVC 70°C / ΔV ≤ 4%</span>
+                </div>
+                <div id="prancha-tabela-cargas" class="p-1.5 text-[8.5px] font-mono"></div>
+              </div>
+
+              <!-- 05 - RESUMO E BALANCEAMENTO DE FASES -->
+              <div class="col-span-4 border border-slate-900 flex flex-col">
+                <div class="bg-slate-900 text-white text-[9px] font-bold tracking-wider uppercase px-2 py-0.5">
+                  05 — Resumo e Balanceamento de Fases
+                </div>
+                <div id="prancha-resumo-fases" class="p-2 text-[9px] flex-1 flex flex-col justify-between gap-2"></div>
+              </div>
+
+              <!-- 04 - LISTA DE MATERIAIS (BOM) -->
+              <div class="col-span-5 border border-slate-900 flex flex-col">
+                <div class="bg-slate-900 text-white text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 flex justify-between">
+                  <span>04 — Lista de Materiais (BOM)</span>
+                  <span class="font-mono font-normal text-slate-300">+10% RESERVA CABOS</span>
+                </div>
+                <div id="prancha-bom" class="p-1.5 text-[8.2px] leading-tight"></div>
+              </div>
+
+              <!-- 06 - LEGENDA DE SIMBOLOGIA (SVG) -->
+              <div class="col-span-3 border border-slate-900 flex flex-col">
+                <div class="bg-slate-900 text-white text-[9px] font-bold tracking-wider uppercase px-2 py-0.5">
+                  06 — Legenda de Simbologia
+                </div>
+                <div id="prancha-legenda" class="p-2 flex-1"></div>
+              </div>
+
+              <!-- 07 - NOTAS TÉCNICAS NBR 5410 -->
+              <div class="col-span-4 border border-slate-900 flex flex-col">
+                <div class="bg-slate-900 text-white text-[9px] font-bold tracking-wider uppercase px-2 py-0.5">
+                  07 — Notas Técnicas Gerais (NBR 5410)
+                </div>
+                <div class="p-2 text-[7.6px] leading-snug text-slate-800 space-y-0.5 font-sans">
+                  <p><strong>—</strong> Deverá ser fornecida uma via dos desenhos certificados colocados em porta desenho, instalado internamente nos quadros.</p>
+                  <p><strong>—</strong> O barramento do quadro deverá ser protegido contra contatos diretos.</p>
+                  <p><strong>—</strong> Os terminais para ligação dos cabos deverão ser do tipo olhal.</p>
+                  <p><strong>—</strong> Todos os quadros deverão possuir etiquetas de acrílico para identificação dos circuitos e plaqueta de identificação fixada na porta externa.</p>
+                  <p><strong>—</strong> Todos os circuitos deverão possuir seus cabos alimentadores identificados por anilhas.</p>
+                  <p><strong>—</strong> Todos os materiais deverão ser de fabricantes indicados no projeto; alterações dependem de aprovação do RT ou contratante.</p>
+                  <p><strong>—</strong> Os alimentadores dos quadros de energia serão de isolação 0,6/1kV 90°C.</p>
+                </div>
+              </div>
+
+              <!-- 08 - RELAÇÃO DE PLAQUETAS -->
+              <div class="col-span-3 border border-slate-900 flex flex-col">
+                <div class="bg-slate-900 text-white text-[9px] font-bold tracking-wider uppercase px-2 py-0.5">
+                  08 — Relação de Plaquetas
+                </div>
+                <div class="p-1.5 text-[7.8px] font-mono">
+                  <table class="w-full border-collapse border border-slate-500">
+                    <thead class="bg-slate-200">
+                      <tr>
+                        <th class="border border-slate-400 px-1 py-0.5">PLACA</th>
+                        <th class="border border-slate-400 px-1 py-0.5">NOMENCLATURA</th>
+                        <th class="border border-slate-400 px-1 py-0.5">DIM.</th>
+                        <th class="border border-slate-400 px-1 py-0.5">QTD</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="border border-slate-300 px-1 py-0.5 text-center font-bold">01</td>
+                        <td id="plaqueta-quadro-nome" class="border border-slate-300 px-1 py-0.5 text-center font-bold">QDC-01</td>
+                        <td class="border border-slate-300 px-1 py-0.5 text-center">60×30mm</td>
+                        <td class="border border-slate-300 px-1 py-0.5 text-center">01</td>
+                      </tr>
+                      <tr>
+                        <td class="border border-slate-300 px-1 py-0.5 text-center font-bold">02</td>
+                        <td class="border border-slate-300 px-1 py-0.5 text-center font-bold">ADVERTÊNCIA</td>
+                        <td class="border border-slate-300 px-1 py-0.5 text-center">180×90mm</td>
+                        <td class="border border-slate-300 px-1 py-0.5 text-center">01</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- 09 - ADVERTÊNCIA NBR 5410 ITEM 6.5.4.10 -->
+              <div class="col-span-5 border border-slate-900 flex flex-col">
+                <div class="bg-slate-900 text-white text-[8.5px] font-bold tracking-wider uppercase px-2 py-0.5">
+                  09 — Advertência na Porta do Quadro (Item 6.5.4.10 NBR 5410/2004)
+                </div>
+                <div class="p-1.5 text-[7.1px] leading-tight text-slate-900 space-y-1 font-sans">
+                  <p><strong>1.</strong> Quando um disjuntor ou fusível atua, desligando algum circuito ou a instalação inteira, a causa pode ser uma sobrecarga ou um curto-circuito. Desligamentos frequentes são sinal de sobrecarga. Por isso, nunca troque seus disjuntores ou fusíveis por outro de maior corrente simplesmente. Como regra, a troca requer, antes, a troca dos fios e cabos elétricos por outros de maior seção (bitola).</p>
+                  <p><strong>2.</strong> Da mesma forma, nunca desative ou remova a chave automática de proteção contra choques elétricos (dispositivo DR), mesmo em caso de desligamento sem causa aparente. Se os desligamentos forem frequentes, a instalação apresenta anomalias internas que só podem ser identificadas e corrigidas por profissionais qualificados. A desativação significa eliminação de medida protetora e risco de vida.</p>
+                </div>
+              </div>
+
+              <!-- 10 - NOTA DE CABOS -->
+              <div class="col-span-4 border border-slate-900 flex flex-col">
+                <div class="bg-slate-900 text-white text-[8.5px] font-bold tracking-wider uppercase px-2 py-0.5">
+                  10 — Nota de Condutores / Cabos
+                </div>
+                <div class="p-1.5 text-[7.3px] leading-snug text-slate-900 font-sans">
+                  Todos os cabos elétricos serão em cobre eletrolítico, alta condutibilidade, isolamento termoplástico antichama, livre de halogênio, atóxico, isolação mínima de <strong>750V / 70°C</strong> para circuitos de distribuição e <strong>0,6/1,0 kV / 90°C (HEPR)</strong> para alimentadores, sistema metrificado. Utilizar somente marcas com selo <strong>INMETRO</strong>. Referência: <strong>AFUMEX / AFITOX / ATOX</strong> — Fabricação: <strong>Prysmian / Nexans / Phelps Dodge</strong>.
+                </div>
+              </div>
+            </div>
+
+            <!-- Bloco Inferior Direito: Tabela de Revisões + Carimbo / Selo Técnico ABNT -->
+            <div class="grid grid-cols-12 border-2 border-slate-900">
+              <!-- Coluna Esquerda (vazia técnica / carimbo da empresa) -->
+              <div class="col-span-5 border-r border-slate-900 p-2 flex flex-col justify-between bg-slate-50/60">
+                <div>
+                  <div class="text-[7px] uppercase tracking-wider text-slate-500">Empresa / Escritório</div>
+                  <div id="carimbo-empresa" class="font-bold text-xs text-slate-900">—</div>
+                </div>
+                <div class="border-t border-slate-300 pt-1.5 mt-1.5">
+                  <div class="text-[7px] uppercase tracking-wider text-slate-500">Empreendimento / Obra / Cliente</div>
+                  <div id="carimbo-projeto" class="font-bold text-[11px] text-slate-900">—</div>
+                  <div id="carimbo-local" class="text-[8.5px] text-slate-600">—</div>
+                </div>
+                <div class="border-t border-slate-300 pt-1.5 mt-1.5">
+                  <div class="text-[7px] uppercase tracking-wider text-slate-500">Título do Desenho</div>
+                  <div id="carimbo-titulo" class="font-bold text-[11px] text-slate-900 uppercase">—</div>
+                  <div id="carimbo-quadro-info" class="text-[8px] font-mono text-slate-700">—</div>
+                </div>
+              </div>
+
+              <!-- Coluna Central: Responsável Técnico + Registro -->
+              <div class="col-span-3 border-r border-slate-900 p-2 flex flex-col justify-between">
+                <div>
+                  <div class="text-[7px] uppercase tracking-wider text-slate-500">Responsável Técnico</div>
+                  <div id="carimbo-rt" class="font-semibold text-[10px] text-slate-900 leading-tight">—</div>
+                </div>
+                <div class="border-t border-slate-300 pt-1 mt-1">
+                  <div class="text-[7px] uppercase tracking-wider text-slate-500">Registro (CAU / CREA)</div>
+                  <div id="carimbo-registro" class="font-mono font-semibold text-[9.5px] text-slate-900">—</div>
+                </div>
+                <div class="border-t border-slate-300 pt-1 mt-1">
+                  <div class="text-[7px] uppercase tracking-wider text-slate-500">Nº RRT / ART</div>
+                  <div id="carimbo-rrt" class="font-mono text-[9px] text-slate-800">—</div>
+                </div>
+              </div>
+
+              <!-- Coluna Direita: Tabela de Revisões + Identificação da Folha -->
+              <div class="col-span-4 flex flex-col justify-between">
+                <!-- Tabela de Revisões -->
+                <div class="border-b border-slate-900">
+                  <div class="bg-slate-200 text-[7.5px] font-bold uppercase px-1.5 py-0.5 border-b border-slate-900">Controle de Revisões</div>
+                  <table class="w-full text-[7.5px] font-mono border-collapse">
+                    <thead>
+                      <tr class="bg-slate-100 border-b border-slate-400">
+                        <th class="px-1 py-0.5 text-left border-r border-slate-300">REV.</th>
+                        <th class="px-1 py-0.5 text-left border-r border-slate-300">DATA</th>
+                        <th class="px-1 py-0.5 text-left border-r border-slate-300">DESCRIÇÃO</th>
+                        <th class="px-1 py-0.5 text-left">POR</th>
+                      </tr>
+                    </thead>
+                    <tbody id="carimbo-revisoes-tbody"></tbody>
+                  </table>
+                </div>
+
+                <!-- Dados de Identificação da Folha -->
+                <div class="grid grid-cols-4 text-[8.5px] divide-x divide-slate-900 bg-slate-50">
+                  <div class="p-1.5">
+                    <span class="block text-[6.5px] uppercase text-slate-500">Escala</span>
+                    <strong id="carimbo-escala" class="font-mono">S/E</strong>
+                  </div>
+                  <div class="p-1.5">
+                    <span class="block text-[6.5px] uppercase text-slate-500">Data</span>
+                    <strong id="carimbo-data" class="font-mono">—</strong>
+                  </div>
+                  <div class="p-1.5">
+                    <span class="block text-[6.5px] uppercase text-slate-500">Folha</span>
+                    <strong id="carimbo-folha" class="font-mono">01/01</strong>
+                  </div>
+                  <div class="p-1.5 bg-slate-900 text-white">
+                    <span class="block text-[6.5px] uppercase text-slate-300">Rev.</span>
+                    <strong id="carimbo-rev" class="font-mono text-xs">R01 / v2.0</strong>
+                  </div>
+                </div>
+                <div class="border-t border-slate-900 px-1.5 py-0.5 text-[7.5px] font-mono bg-white flex justify-between">
+                  <span class="text-slate-500">ARQUIVO:</span>
+                  <strong id="carimbo-codigo">ELE-QDC01-R01-v2.0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: VERSÃO / CHANGELOG ==================== -->
+  <div id="modal-changelog" class="no-print hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-cad-900 border border-cad-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-cad-700 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-semibold text-white">EletroCAD NBR 5410</h3>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">v2.0</span>
+        </div>
+        <button onclick="closeChangelogModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs text-slate-200 max-h-[70vh] overflow-y-auto">
+        <div>
+          <h4 class="font-semibold text-sky-400 font-mono mb-1.5">v2.0 (R01) — Edição Atual</h4>
+          <ul class="list-disc list-inside space-y-1 text-slate-300">
+            <li>Identificação explícita de versão <strong>v2.0</strong> no aplicativo, no carimbo da prancha e no arquivo <code>.JSON</code>.</li>
+            <li>Alternância de topologia do painel: <strong>Trilho DIN</strong> e <strong>Espinha de Peixe</strong> (barramento central R-S-T).</li>
+            <li>Seletor de <strong>catálogo real de quadros</strong> (Tigre, Schneider Pragma, Steck, Cemar/Legrand) com dimensões em mm.</li>
+            <li>Inclusão na prancha ABNT da <strong>Relação de Plaquetas</strong>, <strong>Advertência item 6.5.4.10 da NBR 5410/2004</strong>, <strong>Nota de Cabos</strong> e <strong>Notas Técnicas Gerais</strong>.</li>
+            <li>Componentes SVG detalhados (alavancas, bornes, botão T do DR, indicador DPS) e fiação colorida no layout.</li>
+          </ul>
+        </div>
+        <div class="border-t border-cad-800 pt-3">
+          <h4 class="font-semibold text-slate-400 font-mono mb-1.5">v1.0 (R00) — Emissão Inicial</h4>
+          <ul class="list-disc list-inside space-y-1 text-slate-400">
+            <li>Cadastro de circuitos, cálculo NBR 5410 e auto-balanceamento R-S-T.</li>
+            <li>Geração de diagrama unifilar SVG, lista de materiais (BOM) e exportação <code>.JSON</code>, <code>.CSV</code> e <code>.DXF</code>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-cad-800 flex justify-end">
+        <button onclick="closeChangelogModal()" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DADOS DO PROJETO ==================== -->
+  <div id="modal-config" class="no-print hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-cad-900 border border-cad-700 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-cad-700 flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Dados do Projeto &amp; Parâmetros NBR 5410</h3>
+        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="saveConfig(event)" class="p-5 space-y-4 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Nome do Projeto / Cliente</label>
+            <input id="cfg-nome" type="text" required class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Responsável Técnico (Nome / CREA ou CAU)</label>
+            <input id="cfg-rt" type="text" required class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nome do Quadro</label>
+            <input id="cfg-quadro" type="text" required class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tensão do Sistema (Trifásico)</label>
+            <select id="cfg-tensao" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white">
+              <option value="127/220">127/220V (F-N 127V / F-F 220V)</option>
+              <option value="220/380">220/380V (F-N 220V / F-F 380V)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Método de Instalação Padrão</label>
+            <select id="cfg-metodo" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white">
+              <option value="B1">B1 (Eletroduto embutido em alvenaria)</option>
+              <option value="B2">B2 (Cabo multipolar em eletroduto)</option>
+              <option value="C">C (Cabos fixados diretamente / bandeja)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Temperatura Ambiente (°C)</label>
+            <select id="cfg-temp" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white">
+              <option value="25">25 °C (FCT = 1,06)</option>
+              <option value="30">30 °C (FCT = 1,00)</option>
+              <option value="35">35 °C (FCT = 0,94)</option>
+              <option value="40">40 °C (FCT = 0,87)</option>
+              <option value="45">45 °C (FCT = 0,79)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-cad-800">
+          <button type="button" onclick="closeConfigModal()" class="px-4 py-2 rounded-lg text-xs font-medium bg-cad-800 hover:bg-cad-700 text-slate-200">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950">Salvar Configurações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADICIONAR / EDITAR CIRCUITO ==================== -->
+  <div id="modal-circuit" class="no-print hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-cad-900 border border-cad-700 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-cad-700 flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white" id="circuit-modal-title">Adicionar Circuito</h3>
+        <button onclick="closeCircuitModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="saveCircuit(event)" class="p-5 space-y-4 text-sm">
+        <input type="hidden" id="c-edit-index" value="-1" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nº / ID</label>
+            <input id="c-id" type="text" required placeholder="C09" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white font-mono" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Descrição do Circuito</label>
+            <input id="c-desc" type="text" required placeholder="Ex: TUGs Escritório" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tipo</label>
+            <select id="c-tipo" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white">
+              <option value="Iluminação">Iluminação</option>
+              <option value="TUG">TUG</option>
+              <option value="TUE">TUE</option>
+              <option value="Motor">Motor</option>
+              <option value="Reserva">Reserva</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Sistema</label>
+            <select id="c-sistema" onchange="syncCircuitVoltage()" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white">
+              <option value="Monofásico">Monofásico</option>
+              <option value="Bifásico">Bifásico</option>
+              <option value="Trifásico">Trifásico</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tensão (V)</label>
+            <input id="c-tensao" type="number" required min="110" max="440" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Potência (VA)</label>
+            <input id="c-potencia" type="number" required min="0" step="10" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Fator de Potência (cos φ)</label>
+            <input id="c-fp" type="number" required min="0.5" max="1" step="0.01" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Comprimento (m)</label>
+            <input id="c-comp" type="number" required min="1" step="1" class="w-full bg-cad-800 border border-cad-700 rounded-lg px-3 py-2 text-white font-mono" />
+          </div>
+          <div class="sm:col-span-2 flex flex-wrap items-center gap-4 pt-5">
+            <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-200">
+              <input id="c-dr" type="checkbox" class="w-4 h-4 rounded accent-sky-500" />
+              <span>Requer proteção diferencial residual (IDR 30 mA)</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-xs text-indigo-300">
+              <input id="c-dr-exclusivo" type="checkbox" class="w-4 h-4 rounded accent-indigo-500" />
+              <span>Usar IDR exclusivo neste circuito</span>
+            </label>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-cad-800">
+          <button type="button" onclick="closeCircuitModal()" class="px-4 py-2 rounded-lg text-xs font-medium bg-cad-800 hover:bg-cad-700 text-slate-200">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Salvar Circuito</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== LÓGICA DO APLICATIVO (SINGLE SOURCE OF TRUTH) ==================== -->
+  <script>
+    // Tabelas simplificadas da ABNT NBR 5410 (Cobre, PVC 70°C, 2 ou 3 condutores carregados)
+    const NBR_AMPACITY = {
+      B1: { 1.5: 17.5, 2.5: 24, 4: 32, 6: 41, 10: 57, 16: 76, 25: 101, 35: 125, 50: 151, 70: 192, 95: 232 },
+      B2: { 1.5: 16.5, 2.5: 23, 4: 30, 6: 38, 10: 52, 16: 69, 25: 90, 35: 111, 50: 133, 70: 168, 95: 201 },
+      C:  { 1.5: 19.5, 2.5: 27, 4: 36, 6: 46, 10: 63, 16: 85, 25: 112, 35: 138, 50: 168, 70: 213, 95: 258 }
+    };
+    const NBR_SECTIONS = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95];
+    const NBR_BREAKERS = [10, 16, 20, 25, 32, 40, 50, 63, 70, 80, 100, 125];
+    const NBR_FCT = { 25: 1.06, 30: 1.00, 35: 0.94, 40: 0.87, 45: 0.79 };
+    const NBR_FCA = { 1: 1.00, 2: 0.80, 3: 0.70, 4: 0.65, 5: 0.60, 6: 0.57, 7: 0.54, 8: 0.52, 9: 0.50, 10: 0.48, 11: 0.46, 12: 0.45 };
+    const QUADROS_COMERCIAIS = [12, 18, 24, 36, 48, 60, 72];
+    const PANEL_CATALOG = {
+      'tigre-24':     { label: 'Tigre QDG 24 mód.', mods: 24, dims: '330×395×100 mm' },
+      'schneider-36': { label: 'Schneider Pragma 36 mód.', mods: 36, dims: '426×540×140 mm' },
+      'steck-48':     { label: 'Steck S48 48 mód.', mods: 48, dims: '430×650×120 mm' },
+      'cemar-60':     { label: 'Cemar/Legrand 60 mód.', mods: 60, dims: '500×750×150 mm' }
+    };
+    const APP_VERSION = '2.0';
+    const RHO_COBRE = 0.0178; // Ω·mm²/m a 20°C (aprox. prática para BT)
+
+    // Estado Único (Single Source of Truth)
+    let state = {
+      projeto: {
+        nome: 'Residência / Escritório Modelo — Brasília/DF',
+        rt: 'Eng. Eletricista / Arq. — CREA/CAU 000000/D',
+        quadro: 'QDC-01',
+        tensaoSistema: '127/220',
+        metodo: 'B1',
+        temperatura: 30,
+        tipoPainel: 'DIN',
+        catalogoQuadro: 'auto',
+        showNeutro: true,
+        showTerra: true,
+        showPente: true,
+        showIdrGeral: true,
+        showCabos: true
+      },
+      carimbo: {
+        local: 'Brasília — DF',
+        titulo: 'INSTALAÇÕES ELÉTRICAS — QDC-01',
+        empresa: 'Escritório de Engenharia & Arquitetura BIM',
+        registro: 'CAU/CREA 000000/D',
+        rrt: 'RRT/ART Nº 00000000',
+        escala: 'S/E',
+        folha: '01/01',
+        rev: 'R01 / v2.0',
+        codigo: 'ELE-QDC01-R01-v2.0',
+        data: new Date().toLocaleDateString('pt-BR')
+      },
+      revisoes: [
+        { rev: 'R00', data: '26/12/2026', desc: 'Emissão Inicial (v1.0)', por: 'RT' },
+        { rev: 'R01', data: new Date().toLocaleDateString('pt-BR'), desc: 'EletroCAD v2.0 — Plaquetas e Notas', por: 'RT' }
+      ],
+      circuitos: [
+        { id: 'C01', descricao: 'Iluminação Social / Sala', tipo: 'Iluminação', sistema: 'Monofásico', tensao: 127, potencia: 900, fp: 1.0, comp: 18, agrup: 2, dr: false, fases: ['R'] },
+        { id: 'C02', descricao: 'Iluminação Quartos / Circ.', tipo: 'Iluminação', sistema: 'Monofásico', tensao: 127, potencia: 700, fp: 1.0, comp: 22, agrup: 2, dr: false, fases: ['S'] },
+        { id: 'C03', descricao: 'TUGs Sala / Quartos', tipo: 'TUG', sistema: 'Monofásico', tensao: 127, potencia: 1500, fp: 0.92, comp: 20, agrup: 3, dr: true, fases: ['T'] },
+        { id: 'C04', descricao: 'TUGs Cozinha / Área Serv.', tipo: 'TUG', sistema: 'Monofásico', tensao: 127, potencia: 2200, fp: 0.92, comp: 14, agrup: 2, dr: true, fases: ['R'] },
+        { id: 'C05', descricao: 'Chuveiro Elétrico Suíte', tipo: 'TUE', sistema: 'Bifásico', tensao: 220, potencia: 6800, fp: 1.0, comp: 16, agrup: 1, dr: true, fases: ['R', 'S'] },
+        { id: 'C06', descricao: 'Ar-Condicionado Split 12k', tipo: 'TUE', sistema: 'Bifásico', tensao: 220, potencia: 1450, fp: 0.85, comp: 19, agrup: 2, dr: false, fases: ['S', 'T'] },
+        { id: 'C07', descricao: 'Forno / Micro-ondas', tipo: 'TUE', sistema: 'Bifásico', tensao: 220, potencia: 2400, fp: 0.95, comp: 12, agrup: 2, dr: true, fases: ['R', 'T'] },
+        { id: 'C08', descricao: 'Reserva Técnica', tipo: 'Reserva', sistema: 'Monofásico', tensao: 127, potencia: 0, fp: 1.0, comp: 10, agrup: 1, dr: false, fases: ['S'] }
+      ]
+    };
+
+    // Toast notification helper (substitui alert())
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      const txt = document.getElementById('toast-msg');
+      if (!el || !txt) return;
+      txt.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    // Montagem da Prancha Técnica Profissional (ABNT NBR 16752 / NBR 5410)
+    function renderPrancha(sum, dinSvg, unifilarSvg, bomData) {
+      document.getElementById('prancha-unifilar').innerHTML = unifilarSvg;
+      document.getElementById('prancha-din').innerHTML = dinSvg;
+
+      // 03 - Relação de Cargas
+      document.getElementById('prancha-tabela-cargas').innerHTML = `
+        <table class="w-full border-collapse border border-slate-500">
+          <thead class="bg-slate-200 text-slate-900">
+            <tr>
+              <th class="border border-slate-400 px-1 py-0.5">Nº</th>
+              <th class="border border-slate-400 px-1 py-0.5 text-left">Descrição</th>
+              <th class="border border-slate-400 px-1 py-0.5">Fases</th>
+              <th class="border border-slate-400 px-1 py-0.5 text-right">Pot (VA)</th>
+              <th class="border border-slate-400 px-1 py-0.5 text-right">Ib (A)</th>
+              <th class="border border-slate-400 px-1 py-0.5">Cabo</th>
+              <th class="border border-slate-400 px-1 py-0.5">Disj.</th>
+              <th class="border border-slate-400 px-1 py-0.5 text-center">DR</th>
+              <th class="border border-slate-400 px-1 py-0.5 text-right">ΔV</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sum.results.map((c, idx) => `
+              <tr class="${idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'}">
+                <td class="border border-slate-300 px-1 py-0.5 text-center font-bold">${c.id}</td>
+                <td class="border border-slate-300 px-1 py-0.5 font-sans">${c.descricao}</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-center">${c.fases.join('+')}</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-right">${c.potencia.toLocaleString('pt-BR')}</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-right">${c.calc.ib.toFixed(1)}</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-center font-semibold">${c.calc.secao}mm²</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-center">${c.calc.polos}P ${c.calc.disjuntor}A-${c.calc.curva}</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-center">${c.dr ? 'SIM' : '—'}</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-right ${c.calc.quedaPct > 4 ? 'text-red-700 font-bold' : ''}">${c.calc.quedaPct.toFixed(1)}%</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      // 04 - Lista de Materiais (BOM)
+      const topBom = [...bomData.protItems, ...bomData.caboItems.slice(0, 6)];
+      document.getElementById('prancha-bom').innerHTML = `
+        <div class="grid grid-cols-1 gap-0.5">
+          ${topBom.map(i => `
+            <div class="flex justify-between border-b border-dotted border-slate-300 py-0.5">
+              <span class="truncate pr-2">${i.item}</span>
+              <strong class="font-mono whitespace-nowrap">${i.qtd} ${i.un}</strong>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      // 05 - Resumo e Balanceamento de Fases
+      const maxP = Math.max(sum.phaseVA.R, sum.phaseVA.S, sum.phaseVA.T, 1);
+      const demandaEst = Math.round(sum.totalVA * 0.85);
+      const deseqColor = sum.deseq <= 10 ? 'text-emerald-700 bg-emerald-50 border-emerald-300' : 'text-amber-800 bg-amber-50 border-amber-400';
+      document.getElementById('prancha-resumo-fases').innerHTML = `
+        <div class="grid grid-cols-2 gap-1.5 font-mono text-[8.5px]">
+          <div class="bg-slate-100 border border-slate-300 px-1.5 py-1">
+            <span class="block text-[6.5px] uppercase text-slate-500 font-sans">Pot. Instalada</span>
+            <strong>${sum.totalVA.toLocaleString('pt-BR')} VA / ${Math.round(sum.totalW).toLocaleString('pt-BR')} W</strong>
+          </div>
+          <div class="bg-slate-100 border border-slate-300 px-1.5 py-1">
+            <span class="block text-[6.5px] uppercase text-slate-500 font-sans">Demanda Est. (85%)</span>
+            <strong>${demandaEst.toLocaleString('pt-BR')} VA</strong>
+          </div>
+          <div class="bg-slate-100 border border-slate-300 px-1.5 py-1">
+            <span class="block text-[6.5px] uppercase text-slate-500 font-sans">Corrente Total / Geral</span>
+            <strong>${sum.ibGeral.toFixed(1)} A / 3P ${sum.geralA} A</strong>
+          </div>
+          <div class="border px-1.5 py-1 ${deseqColor}">
+            <span class="block text-[6.5px] uppercase font-sans">Desequilíbrio R-S-T</span>
+            <strong>${sum.deseq.toFixed(1)}% ${sum.deseq <= 10 ? '(OK)' : '(ATENÇÃO)'}</strong>
+          </div>
+        </div>
+        <div class="space-y-1 font-mono text-[8px]">
+          ${[
+            { f: 'R', color: '#dc2626' },
+            { f: 'S', color: '#d97706' },
+            { f: 'T', color: '#0284c7' }
+          ].map(({ f, color }) => {
+            const va = Math.round(sum.phaseVA[f]);
+            const pctTot = sum.totalVA > 0 ? ((va / sum.totalVA) * 100).toFixed(0) : 0;
+            const width = Math.min(100, (va / maxP) * 100);
+            return `
+              <div class="flex items-center gap-1.5">
+                <strong class="w-4">F${f}</strong>
+                <div class="flex-1 h-2.5 bg-slate-200 border border-slate-400">
+                  <div style="width:${width}%; background:${color}; height:100%;"></div>
+                </div>
+                <span class="w-20 text-right">${va.toLocaleString('pt-BR')} VA (${pctTot}%)</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      // 06 - Legenda de Simbologia Elétrica em SVG
+      document.getElementById('prancha-legenda').innerHTML = `
+        <svg viewBox="0 0 240 128" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif" font-size="8.2" fill="#0f172a">
+          <!-- Disjuntor Termomagnético (NBR 5444 / IEC 60617) -->
+          <line x1="2" y1="14" x2="10" y2="14" stroke="#0f172a" stroke-width="1.3"/>
+          <path d="M 10 14 Q 16 6 22 14" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+          <line x1="14" y1="10" x2="18" y2="6" stroke="#0f172a" stroke-width="1"/>
+          <line x1="18" y1="10" x2="14" y2="6" stroke="#0f172a" stroke-width="1"/>
+          <line x1="22" y1="14" x2="30" y2="14" stroke="#0f172a" stroke-width="1.3"/>
+          <text x="36" y="16">Disjuntor Termomagnético (DTM)</text>
+
+          <!-- Interruptor Diferencial Residual (IDR) -->
+          <line x1="2" y1="33" x2="10" y2="33" stroke="#4338ca" stroke-width="1.3"/>
+          <circle cx="16" cy="33" r="5" fill="none" stroke="#4338ca" stroke-width="1.2"/>
+          <path d="M 11 33 Q 16 25 21 33" fill="none" stroke="#4338ca" stroke-width="1.1"/>
+          <line x1="22" y1="33" x2="30" y2="33" stroke="#4338ca" stroke-width="1.3"/>
+          <text x="36" y="36">Diferencial Residual (IDR 30 mA)</text>
+
+          <!-- DPS Classe II -->
+          <rect x="8" y="45" width="16" height="12" fill="#ecfdf5" stroke="#059669" stroke-width="1.2"/>
+          <line x1="11" y1="54" x2="21" y2="48" stroke="#059669" stroke-width="1.2"/>
+          <line x1="16" y1="57" x2="16" y2="62" stroke="#059669" stroke-width="1.1"/>
+          <line x1="12" y1="62" x2="20" y2="62" stroke="#059669" stroke-width="1.1"/>
+          <text x="36" y="55">DPS (Protetor de Surto Classe II)</text>
+
+          <!-- Barramento Principal -->
+          <line x1="4" y1="73" x2="28" y2="73" stroke="#0f172a" stroke-width="3"/>
+          <text x="36" y="76">Barramento Principal (R-S-T)</text>
+
+          <!-- Fiação Normativa: Fase / Neutro / Terra -->
+          <line x1="2" y1="92" x2="30" y2="92" stroke="#334155" stroke-width="1.1"/>
+          <line x1="8" y1="86" x2="8" y2="98" stroke="#dc2626" stroke-width="1.3"/>
+          <line x1="16" y1="86" x2="16" y2="98" stroke="#0284c7" stroke-width="1.3"/>
+          <line x1="16" y1="86" x2="19.5" y2="86" stroke="#0284c7" stroke-width="1.3"/>
+          <line x1="24" y1="86" x2="24" y2="98" stroke="#16a34a" stroke-width="1.3"/>
+          <line x1="21" y1="86" x2="27" y2="86" stroke="#16a34a" stroke-width="1.3"/>
+          <text x="36" y="95">Fase | Neutro (L) | Terra PE (T)</text>
+
+          <!-- Aterramento -->
+          <line x1="16" y1="106" x2="16" y2="112" stroke="#16a34a" stroke-width="1.3"/>
+          <line x1="9" y1="112" x2="23" y2="112" stroke="#16a34a" stroke-width="1.3"/>
+          <line x1="11.5" y1="115.5" x2="20.5" y2="115.5" stroke="#16a34a" stroke-width="1.2"/>
+          <line x1="14" y1="119" x2="18" y2="119" stroke="#16a34a" stroke-width="1.1"/>
+          <text x="36" y="116">Símbolo de Aterramento (PE)</text>
+        </svg>
+      `;
+
+      // Carimbo / Selo Técnico ABNT
+      document.getElementById('carimbo-empresa').textContent = state.carimbo.empresa;
+      document.getElementById('carimbo-projeto').textContent = state.projeto.nome;
+      document.getElementById('carimbo-local').textContent = state.carimbo.local;
+      document.getElementById('carimbo-titulo').textContent = state.carimbo.titulo;
+      document.getElementById('carimbo-quadro-info').textContent = `${state.projeto.quadro} • ${state.projeto.tensaoSistema}V • Geral 3P ${sum.geralA}A • ${sum.quadroComercial} mód. DIN`;
+      document.getElementById('carimbo-rt').textContent = state.projeto.rt;
+      document.getElementById('carimbo-registro').textContent = state.carimbo.registro;
+      document.getElementById('carimbo-rrt').textContent = state.carimbo.rrt;
+      document.getElementById('carimbo-escala').textContent = state.carimbo.escala;
+      document.getElementById('carimbo-data').textContent = state.carimbo.data;
+      document.getElementById('carimbo-folha').textContent = state.carimbo.folha;
+      document.getElementById('carimbo-rev').textContent = state.carimbo.rev;
+      document.getElementById('carimbo-codigo').textContent = state.carimbo.codigo;
+      const plqEl = document.getElementById('plaqueta-quadro-nome');
+      if (plqEl) plqEl.textContent = state.projeto.quadro;
+
+      // Tabela de Revisões
+      document.getElementById('carimbo-revisoes-tbody').innerHTML = state.revisoes.slice(-4).map(r => `
+        <tr class="border-b border-slate-300">
+          <td class="px-1 py-0.5 border-r border-slate-300 font-bold">${r.rev}</td>
+          <td class="px-1 py-0.5 border-r border-slate-300 whitespace-nowrap">${r.data}</td>
+          <td class="px-1 py-0.5 border-r border-slate-300 font-sans truncate max-w-[120px]">${r.desc}</td>
+          <td class="px-1 py-0.5">${r.por}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Controle de Zoom da Prancha
+    let pranchaZoom = 1;
+    function applyPranchaZoom() {
+      const sheet = document.getElementById('prancha-sheet');
+      sheet.style.transform = `scale(${pranchaZoom})`;
+      document.getElementById('prancha-zoom-label').textContent = `${Math.round(pranchaZoom * 100)}%`;
+    }
+    function changePranchaZoom(delta) {
+      pranchaZoom = Math.min(1.6, Math.max(0.4, +(pranchaZoom + delta).toFixed(2)));
+      applyPranchaZoom();
+    }
+    function fitPranchaToScreen() {
+      const wrapper = document.getElementById('prancha-zoom-wrapper');
+      const sheet = document.getElementById('prancha-sheet');
+      const availableW = wrapper.clientWidth - 48;
+      const sheetW = sheet.offsetWidth || 1240;
+      pranchaZoom = Math.min(1.2, Math.max(0.4, +(availableW / sheetW).toFixed(2)));
+      applyPranchaZoom();
+    }
+
+    // Editor de Carimbo & Revisões
+    function toggleStampEditor() {
+      const panel = document.getElementById('stamp-editor-panel');
+      const willShow = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden');
+      if (willShow) {
+        document.getElementById('st-obra').value = state.projeto.nome;
+        document.getElementById('st-local').value = state.carimbo.local;
+        document.getElementById('st-titulo').value = state.carimbo.titulo;
+        document.getElementById('st-empresa').value = state.carimbo.empresa;
+        document.getElementById('st-rt').value = state.projeto.rt;
+        document.getElementById('st-registro').value = state.carimbo.registro;
+        document.getElementById('st-rrt').value = state.carimbo.rrt;
+        document.getElementById('st-escala').value = state.carimbo.escala;
+        document.getElementById('st-folha').value = state.carimbo.folha;
+        document.getElementById('st-rev').value = state.carimbo.rev;
+        document.getElementById('st-codigo').value = state.carimbo.codigo;
+        document.getElementById('st-data').value = state.carimbo.data;
+      }
+    }
+    function syncStampFromInputs() {
+      state.projeto.nome = document.getElementById('st-obra').value;
+      state.carimbo.local = document.getElementById('st-local').value;
+      state.carimbo.titulo = document.getElementById('st-titulo').value;
+      state.carimbo.empresa = document.getElementById('st-empresa').value;
+      state.projeto.rt = document.getElementById('st-rt').value;
+      state.carimbo.registro = document.getElementById('st-registro').value;
+      state.carimbo.rrt = document.getElementById('st-rrt').value;
+      state.carimbo.escala = document.getElementById('st-escala').value;
+      state.carimbo.folha = document.getElementById('st-folha').value;
+      state.carimbo.rev = document.getElementById('st-rev').value;
+      state.carimbo.codigo = document.getElementById('st-codigo').value;
+      state.carimbo.data = document.getElementById('st-data').value;
+      renderAll();
+    }
+    function addRevision() {
+      const desc = document.getElementById('new-rev-desc').value.trim();
+      const por = document.getElementById('new-rev-por').value.trim() || 'RT';
+      if (!desc) {
+        showToast('Informe a descrição da revisão.');
+        return;
+      }
+      const nextIdx = state.revisoes.length;
+      const revCode = 'R' + String(nextIdx).padStart(2, '0');
+      const today = new Date().toLocaleDateString('pt-BR');
+      state.revisoes.push({ rev: revCode, data: today, desc, por });
+      state.carimbo.rev = revCode;
+      state.carimbo.data = today;
+      document.getElementById('st-rev').value = revCode;
+      document.getElementById('st-data').value = today;
+      document.getElementById('new-rev-desc').value = '';
+      renderAll();
+      showToast(`Revisão ${revCode} adicionada à prancha!`);
+    }
+
+    function updateSheetFormat() {
+      const f = document.getElementById('sheet-format').value;
+      const dims = {
+        A1: { label: '841 × 594 mm', margin: '10 mm', width: '1400px' },
+        A2: { label: '594 × 420 mm', margin: '10 mm', width: '1320px' },
+        A3: { label: '420 × 297 mm', margin: '7 mm', width: '1240px' }
+      };
+      const sheet = document.getElementById('prancha-sheet');
+      sheet.classList.toggle('format-A3', f === 'A3');
+      sheet.style.width = dims[f].width;
+      document.getElementById('sheet-badge-format').textContent = `FOLHA: ${f} (${dims[f].label}) • MARGEM ESQ.: 25 mm • DEM.: ${dims[f].margin}`;
+      fitPranchaToScreen();
+    }
+
+    function printPrancha() {
+      switchTab('prancha');
+      const prevZoom = pranchaZoom;
+      pranchaZoom = 1;
+      applyPranchaZoom();
+      setTimeout(() => {
+        window.print();
+        pranchaZoom = prevZoom;
+        applyPranchaZoom();
+      }, 150);
+    }
+
+    // Troca de abas
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('panel-' + tabId).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tabId;
+        b.classList.toggle('border-sky-400', active);
+        b.classList.toggle('text-sky-400', active);
+        b.classList.toggle('border-transparent', !active);
+        b.classList.toggle('text-slate-400', !active);
+      });
+      if (tabId === 'prancha') {
+        requestAnimationFrame(() => fitPranchaToScreen());
+      }
+    }
+
+    // Motor de Cálculo ABNT NBR 5410 para um circuito
+    function calculateCircuit(c) {
+      const metodo = state.projeto.metodo;
+      const fct = NBR_FCT[state.projeto.temperatura] || 1.0;
+      const fca = NBR_FCA[Math.min(12, Math.max(1, c.agrup || 1))] || 0.7;
+
+      const isTri = c.sistema === 'Trifásico';
+      const ib = isTri ? (c.potencia / (Math.sqrt(3) * c.tensao)) : (c.potencia / c.tensao);
+      const ibCorr = ib / (fct * fca);
+
+      // Seção mínima normativa
+      const minSec = c.tipo === 'Iluminação' ? 1.5 : 2.5;
+      const ampTable = NBR_AMPACITY[metodo] || NBR_AMPACITY.B1;
+
+      let secao = minSec;
+      let quedaPct = 0;
+
+      for (const s of NBR_SECTIONS) {
+        if (s < minSec) continue;
+        const iz = ampTable[s];
+        // Queda de tensão: ΔV = k * ρ * L * Ib * fp / S (k = √3 trifásico, 2 mono/bi)
+        const k = isTri ? Math.sqrt(3) : 2;
+        const dv = (k * RHO_COBRE * c.comp * ib * (c.fp || 1)) / s;
+        const pct = (dv / c.tensao) * 100;
+        if (iz >= ibCorr && pct <= 4.0) {
+          secao = s;
+          quedaPct = pct;
+          break;
+        }
+        secao = s;
+        quedaPct = pct;
+      }
+
+      const izFinal = ampTable[secao] * fct * fca;
+      let disjuntor = NBR_BREAKERS.find(inA => inA >= ib && inA <= ampTable[secao]) || NBR_BREAKERS.find(inA => inA >= ib) || 100;
+      if (c.tipo === 'Reserva') disjuntor = 16;
+
+      const curva = (c.tipo === 'Motor' || c.tipo === 'TUE' && c.fp < 0.92) ? 'C' : 'B';
+      const polos = isTri ? 3 : (c.sistema === 'Bifásico' ? 2 : 1);
+      const eletroduto = secao <= 2.5 ? 'Ø20 mm (3/4")' : (secao <= 6 ? 'Ø25 mm (1")' : (secao <= 16 ? 'Ø32 mm' : 'Ø40 mm'));
+
+      return {
+        ib,
+        ibCorr,
+        fct,
+        fca,
+        izFinal,
+        secao,
+        disjuntor,
+        curva,
+        polos,
+        quedaPct,
+        eletroduto
+      };
+    }
+
+    // Calcula resumo geral do Quadro
+    function computeSummary() {
+      const results = state.circuitos.map(c => ({ ...c, calc: calculateCircuit(c) }));
+      let totalVA = 0;
+      let totalW = 0;
+      const phaseVA = { R: 0, S: 0, T: 0 };
+
+      results.forEach(c => {
+        totalVA += c.potencia;
+        totalW += c.potencia * (c.fp || 1);
+        const perPhase = c.potencia / (c.fases.length || 1);
+        c.fases.forEach(f => { if (phaseVA[f] !== undefined) phaseVA[f] += perPhase; });
+      });
+
+      const vFF = state.projeto.tensaoSistema === '220/380' ? 380 : 220;
+      const ibGeral = totalVA / (Math.sqrt(3) * vFF);
+      const geralA = NBR_BREAKERS.find(a => a >= ibGeral) || 125;
+
+      const ampTable = NBR_AMPACITY[state.projeto.metodo] || NBR_AMPACITY.B1;
+      const fct = NBR_FCT[state.projeto.temperatura] || 1.0;
+      const secaoGeral = NBR_SECTIONS.find(s => ampTable[s] * fct >= geralA) || 35;
+
+      // Desequilíbrio
+      const vals = [phaseVA.R, phaseVA.S, phaseVA.T];
+      const maxP = Math.max(...vals);
+      const minP = Math.min(...vals);
+      const avgP = (phaseVA.R + phaseVA.S + phaseVA.T) / 3;
+      const deseq = avgP > 0 ? ((maxP - minP) / avgP) * 100 : 0;
+
+      // Módulos DIN: Geral(3) + DPS(4) + IDR(4 se habilitado) + circuitos + reservas
+      const hasDR = state.projeto.showIdrGeral && results.some(c => c.dr && !c.drExclusivo);
+      const modCircuitos = results.reduce((acc, c) => acc + c.calc.polos + (c.drExclusivo ? 2 : 0), 0);
+      const reservas = Math.max(2, Math.ceil(results.length * 0.2));
+      const modOcupados = 3 + 4 + (hasDR ? 4 : 0) + modCircuitos;
+      const modTotalNecessario = modOcupados + reservas;
+      const quadroComercial = QUADROS_COMERCIAIS.find(q => q >= modTotalNecessario) || 72;
+
+      return { results, totalVA, totalW, phaseVA, vFF, ibGeral, geralA, secaoGeral, deseq, hasDR, modCircuitos, reservas, modOcupados, quadroComercial, fct };
+    }
+
+    // Auto-Balanceamento de Fases (Algoritmo Guloso)
+    function autoBalancePhases() {
+      const sorted = [...state.circuitos].sort((a, b) => b.potencia - a.potencia);
+      const load = { R: 0, S: 0, T: 0 };
+
+      sorted.forEach(c => {
+        if (c.sistema === 'Trifásico') {
+          c.fases = ['R', 'S', 'T'];
+          const p = c.potencia / 3;
+          load.R += p; load.S += p; load.T += p;
+        } else if (c.sistema === 'Bifásico') {
+          const pairs = [['R', 'S'], ['S', 'T'], ['R', 'T']];
+          pairs.sort((a, b) => (load[a[0]] + load[a[1]]) - (load[b[0]] + load[b[1]]));
+          c.fases = pairs[0];
+          const p = c.potencia / 2;
+          load[c.fases[0]] += p; load[c.fases[1]] += p;
+        } else {
+          const phases = ['R', 'S', 'T'].sort((a, b) => load[a] - load[b]);
+          c.fases = [phases[0]];
+          load[phases[0]] += c.potencia;
+        }
+      });
+
+      renderAll();
+      showToast('Fases R-S-T balanceadas automaticamente!');
+    }
+
+    // Renderização Geral
+    function renderAll() {
+      const sum = computeSummary();
+
+      // Cabeçalho e KPIs
+      document.getElementById('header-subtitle').textContent = `${state.projeto.quadro} • ${state.projeto.nome} • ${state.projeto.tensaoSistema}V Trifásico`;
+      document.getElementById('kpi-potencia').textContent = `${sum.totalVA.toLocaleString('pt-BR')} VA`;
+      document.getElementById('kpi-watts').textContent = `${Math.round(sum.totalW).toLocaleString('pt-BR')} W`;
+      document.getElementById('kpi-geral').textContent = `3P ${sum.geralA}A`;
+      document.getElementById('kpi-alim').textContent = `Alim. ${sum.secaoGeral} mm²`;
+      document.getElementById('kpi-circuitos').textContent = sum.results.length;
+      document.getElementById('kpi-reservas').textContent = `+${sum.reservas} reserva(s) DIN`;
+
+      const deseqEl = document.getElementById('kpi-deseq');
+      deseqEl.textContent = `${sum.deseq.toFixed(1).replace('.', ',')}%`;
+      deseqEl.className = 'text-lg font-bold font-mono ' + (sum.deseq <= 10 ? 'text-emerald-400' : (sum.deseq <= 20 ? 'text-amber-400' : 'text-rose-400'));
+
+      document.getElementById('kpi-quadro').textContent = `${sum.quadroComercial} mód.`;
+      document.getElementById('kpi-modulos').textContent = `${sum.modOcupados} mód. ocupados`;
+      document.getElementById('kpi-metodo').textContent = `${state.projeto.metodo} / ${state.projeto.temperatura}°C`;
+      document.getElementById('kpi-fct').textContent = `FCT = ${sum.fct.toFixed(2).replace('.', ',')}`;
+
+      // Barras de Balanceamento R-S-T
+      const maxP = Math.max(sum.phaseVA.R, sum.phaseVA.S, sum.phaseVA.T, 1);
+      const phaseBarsEl = document.getElementById('phase-bars');
+      if (phaseBarsEl) {
+        phaseBarsEl.innerHTML = [
+          { f: 'R', bar: 'bg-red-500', text: 'text-red-400' },
+          { f: 'S', bar: 'bg-amber-500', text: 'text-amber-400' },
+          { f: 'T', bar: 'bg-sky-500', text: 'text-sky-400' }
+        ].map(({ f, bar, text }) => {
+          const va = Math.round(sum.phaseVA[f]);
+          const pct = sum.totalVA > 0 ? ((va / sum.totalVA) * 100).toFixed(1) : '0.0';
+          const width = Math.min(100, (va / maxP) * 100);
+          return `
+            <div class="bg-cad-800/60 border border-cad-700 rounded-lg p-3">
+              <div class="flex justify-between items-center text-xs mb-1.5">
+                <span class="font-semibold ${text}">Fase ${f}</span>
+                <span class="font-mono text-white">${va.toLocaleString('pt-BR')} VA <span class="text-slate-400">(${pct}%)</span></span>
+              </div>
+              <div class="w-full h-2.5 bg-cad-950 rounded-full overflow-hidden">
+                <div class="h-full ${bar} transition-all duration-300" style="width:${width}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Tabela de Circuitos
+      const tbody = document.getElementById('circuits-tbody');
+      if (tbody) {
+        tbody.innerHTML = sum.results.map((c, idx) => `
+          <tr class="hover:bg-cad-800/50 transition">
+            <td class="px-3 py-2 font-bold text-sky-400">${c.id}</td>
+            <td class="px-3 py-2 font-sans text-slate-100">${c.descricao}</td>
+            <td class="px-3 py-2 text-slate-300">${c.tipo}</td>
+            <td class="px-3 py-2 text-slate-300">${c.sistema.slice(0, 4)}. / ${c.tensao}V</td>
+            <td class="px-3 py-2">
+              <div class="flex gap-1">
+                ${c.fases.map(f => {
+                  const col = f === 'R' ? 'bg-red-500/20 text-red-300 border-red-500/40' : (f === 'S' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-sky-500/20 text-sky-300 border-sky-500/40');
+                  return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${col}">${f}</span>`;
+                }).join('')}
+              </div>
+            </td>
+            <td class="px-3 py-2 text-right text-white">${c.potencia.toLocaleString('pt-BR')}</td>
+            <td class="px-3 py-2 text-right text-slate-300">${c.fp.toFixed(2)}</td>
+            <td class="px-3 py-2 text-right text-sky-300">${c.calc.ib.toFixed(2)}</td>
+            <td class="px-3 py-2 text-right text-slate-300">${c.comp}</td>
+            <td class="px-3 py-2 text-center text-slate-300">${c.agrup}</td>
+            <td class="px-3 py-2 text-right text-amber-300">${c.calc.ibCorr.toFixed(2)}</td>
+            <td class="px-3 py-2 text-center font-bold text-emerald-400">${c.calc.secao}</td>
+            <td class="px-3 py-2 text-center text-white">${c.calc.polos}P ${c.calc.disjuntor}A-${c.calc.curva}</td>
+            <td class="px-3 py-2 text-center">${c.dr ? '<span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 text-[10px]">SIM</span>' : '<span class="text-slate-500">—</span>'}</td>
+            <td class="px-3 py-2 text-right ${c.calc.quedaPct > 4 ? 'text-rose-400 font-bold' : 'text-emerald-400'}">${c.calc.quedaPct.toFixed(2)}%</td>
+            <td class="px-3 py-2 text-center whitespace-nowrap">
+              <button onclick="openCircuitModal(${idx})" class="text-sky-400 hover:text-sky-300 mr-2 font-sans text-xs">Editar</button>
+              <button onclick="deleteCircuit(${idx})" class="text-rose-400 hover:text-rose-300 font-sans text-xs">Excluir</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Renderiza SVGs, BOM e Prancha
+      const dinSvg = buildDinSvg(sum);
+      const unifilarSvg = buildUnifilarSvg(sum);
+      const dinContainer = document.getElementById('din-svg-container');
+      const unifilarContainer = document.getElementById('unifilar-svg-container');
+      if (dinContainer) dinContainer.innerHTML = dinSvg;
+      if (unifilarContainer) unifilarContainer.innerHTML = unifilarSvg;
+
+      const bomData = renderBOM(sum);
+      renderPrancha(sum, dinSvg, unifilarSvg, bomData);
+    }
+
+    // Geração Vetorial SVG: Layout Frontal do Painel (Trilho DIN ou Espinha de Peixe)
+    function updatePanelConfig() {
+      const tSel = document.getElementById('panel-type-select');
+      const cSel = document.getElementById('panel-catalog-select');
+      const nChk = document.getElementById('panel-show-n');
+      const peChk = document.getElementById('panel-show-pe');
+      const ptChk = document.getElementById('panel-show-pente');
+      const idrChk = document.getElementById('panel-show-idr');
+      const cabChk = document.getElementById('panel-show-cabos');
+      if (tSel) state.projeto.tipoPainel = tSel.value;
+      if (cSel) state.projeto.catalogoQuadro = cSel.value;
+      if (nChk) state.projeto.showNeutro = nChk.checked;
+      if (peChk) state.projeto.showTerra = peChk.checked;
+      if (ptChk) state.projeto.showPente = ptChk.checked;
+      if (idrChk) state.projeto.showIdrGeral = idrChk.checked;
+      if (cabChk) state.projeto.showCabos = cabChk.checked;
+      renderAll();
+    }
+
+    function openChangelogModal() {
+      document.getElementById('modal-changelog').classList.remove('hidden');
+    }
+    function closeChangelogModal() {
+      document.getElementById('modal-changelog').classList.add('hidden');
+    }
+
+    function buildDinSvg(sum) {
+      const catKey = state.projeto.catalogoQuadro;
+      const cat = PANEL_CATALOG[catKey];
+      const quadroLabel = cat ? `${cat.label} (${cat.dims})` : `${sum.quadroComercial} MÓDULOS DIN`;
+      const isEspinha = state.projeto.tipoPainel === 'ESPINHA';
+
+      if (isEspinha) {
+        const num = sum.results.length;
+        const rowH = 42;
+        const width = 820;
+        const showBars = state.projeto.showNeutro || state.projeto.showTerra;
+        const bottomArea = showBars ? 72 : 34;
+        const height = Math.max(380, 140 + Math.ceil(num / 2) * rowH + bottomArea);
+        const cx = width / 2;
+        const busX = { R: cx - 18, S: cx, T: cx + 18 };
+        const busColor = { R: '#dc2626', S: '#d97706', T: '#0284c7' };
+        const busBottom = height - (showBars ? 88 : 42);
+
+        let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">`;
+        svg += `<rect x="10" y="10" width="${width - 20}" height="${height - 20}" rx="10" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.5"/>`;
+        svg += `<rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>`;
+        svg += `<text x="${cx}" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">${state.projeto.quadro} — ESPINHA DE PEIXE (${quadroLabel})</text>`;
+
+        // Barramentos centrais R-S-T com legenda no topo
+        svg += `<line x1="${busX.R}" y1="68" x2="${busX.R}" y2="${busBottom}" stroke="${busColor.R}" stroke-width="5"/>`;
+        svg += `<line x1="${busX.S}" y1="68" x2="${busX.S}" y2="${busBottom}" stroke="${busColor.S}" stroke-width="5"/>`;
+        svg += `<line x1="${busX.T}" y1="68" x2="${busX.T}" y2="${busBottom}" stroke="${busColor.T}" stroke-width="5"/>`;
+        svg += `<text x="${busX.R}" y="62" text-anchor="middle" font-size="8.5" font-weight="700" fill="${busColor.R}">R</text>`;
+        svg += `<text x="${busX.S}" y="62" text-anchor="middle" font-size="8.5" font-weight="700" fill="${busColor.S}">S</text>`;
+        svg += `<text x="${busX.T}" y="62" text-anchor="middle" font-size="8.5" font-weight="700" fill="${busColor.T}">T</text>`;
+
+        // Disjuntor Geral no topo
+        svg += `<rect x="${cx - 52}" y="70" width="104" height="30" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>`;
+        svg += `<text x="${cx}" y="89" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">GERAL 3P ${sum.geralA}A</text>`;
+
+        sum.results.forEach((c, idx) => {
+          const isLeft = idx % 2 === 0;
+          const row = Math.floor(idx / 2);
+          const y = 122 + row * rowH;
+          const bx = isLeft ? cx - 255 : cx + 87;
+          const bEdge = isLeft ? bx + 168 : bx;
+          const fColor = c.fases.length > 1 ? '#334155' : (busColor[c.fases[0]] || '#334155');
+
+          // Derivações individuais claras para cada fase (R, S, T) com ponto de conexão
+          c.fases.forEach((f, fi) => {
+            const tapX = busX[f] || busX.S;
+            const tapY = y + 8 + (c.fases.length === 1 ? 6 : fi * 7);
+            const col = busColor[f] || '#334155';
+            svg += `<line x1="${tapX}" y1="${tapY}" x2="${bEdge}" y2="${tapY}" stroke="${col}" stroke-width="2.2"/>`;
+            svg += `<circle cx="${tapX}" cy="${tapY}" r="3.2" fill="${col}" stroke="#ffffff" stroke-width="0.9"/>`;
+          });
+
+          // Caixa do disjuntor
+          svg += `<rect x="${bx}" y="${y}" width="168" height="28" rx="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>`;
+          svg += `<rect x="${bx + 1}" y="${y + 1}" width="38" height="26" rx="2" fill="${fColor}"/>`;
+          svg += `<text x="${bx + 20}" y="${y + 17}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffffff">${c.id}</text>`;
+          svg += `<text x="${bx + 45}" y="${y + 12}" font-size="8" font-weight="700" fill="#0f172a">${c.calc.polos}P ${c.calc.disjuntor}A-${c.calc.curva}</text>`;
+          svg += `<text x="${bx + 45}" y="${y + 22}" font-size="7" fill="#475569">${c.calc.secao}mm² • ${c.fases.join('+')}${c.dr ? ' • IDR' : ''}</text>`;
+        });
+
+        // Barras de Neutro (N) e Terra (PE) opcionais na base do painel
+        if (showBars) {
+          const barY = height - 66;
+          const bornes = Math.max(8, num);
+          if (state.projeto.showNeutro) {
+            const xN = 52;
+            const wN = state.projeto.showTerra ? (width - 130) / 2 : width - 104;
+            svg += `<rect x="${xN}" y="${barY}" width="${wN}" height="24" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>`;
+            svg += `<text x="${xN + 8}" y="${barY + 15}" font-size="8.5" font-weight="700" fill="#0369a1">BARRA NEUTRO (N)</text>`;
+            const startX = xN + 115;
+            const gap = (wN - 125) / Math.max(1, bornes - 1);
+            for (let b = 0; b < bornes; b++) {
+              svg += `<circle cx="${startX + b * gap}" cy="${barY + 12}" r="3.2" fill="#0284c7" stroke="#ffffff" stroke-width="0.8"/>`;
+            }
+          }
+          if (state.projeto.showTerra) {
+            const wPE = state.projeto.showNeutro ? (width - 130) / 2 : width - 104;
+            const xPE = state.projeto.showNeutro ? width - 52 - wPE : 52;
+            svg += `<rect x="${xPE}" y="${barY}" width="${wPE}" height="24" rx="4" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>`;
+            svg += `<text x="${xPE + 8}" y="${barY + 15}" font-size="8.5" font-weight="700" fill="#15803d">BARRA TERRA (PE)</text>`;
+            const startX = xPE + 108;
+            const gap = (wPE - 118) / Math.max(1, bornes - 1);
+            for (let b = 0; b < bornes; b++) {
+              svg += `<circle cx="${startX + b * gap}" cy="${barY + 12}" r="3.2" fill="#16a34a" stroke="#ffffff" stroke-width="0.8"/>`;
+            }
+          }
+        }
+
+        svg += `</svg>`;
+        return svg;
+      }
+
+      // ===== MODO TRILHO DIN REALISTA (PROPORÇÃO REAL DO GABINETE + FIAÇÃO) =====
+      const catDimsMap = {
+        'tigre-24':     { wMm: 330, hMm: 395, dMm: 100 },
+        'schneider-36': { wMm: 426, hMm: 540, dMm: 140 },
+        'steck-48':     { wMm: 430, hMm: 650, dMm: 120 },
+        'cemar-60':     { wMm: 500, hMm: 750, dMm: 150 }
+      };
+      const realDim = catDimsMap[catKey] || (sum.quadroComercial <= 24 ? catDimsMap['tigre-24'] : (sum.quadroComercial <= 36 ? catDimsMap['schneider-36'] : (sum.quadroComercial <= 48 ? catDimsMap['steck-48'] : catDimsMap['cemar-60'])));
+
+      // Escala proporcional em pixels baseada no catálogo real (mm)
+      const pxScale = 1.6;
+      const cabW = Math.max(620, Math.round(realDim.wMm * pxScale));
+      const padX = 56;
+      const padTop = 76;
+      const padBot = 82;
+      const modW = 36;
+
+      // Trilho 1 fixo: Geral (DG) + IDR + DPS (igual à referência realista)
+      const topRow = [
+        { kind: 'DG', label: 'DG', sub: `C${sum.geralA}`, polos: 3, desc: `3P ${sum.geralA}A` },
+        ...(sum.hasDR ? [{ kind: 'IDR', label: 'IDR', sub: `${Math.max(40, sum.geralA)}A`, polos: 4, desc: 'IΔn 30mA' }] : []),
+        { kind: 'DPS', label: 'DPSR', sub: '20kA', polos: 1 },
+        { kind: 'DPS', label: 'DPSS', sub: '20kA', polos: 1 },
+        { kind: 'DPS', label: 'DPST', sub: '20kA', polos: 1 },
+        { kind: 'DPS', label: 'DPSN', sub: '20kA', polos: 1 }
+      ];
+
+      // Trilho(s) inferior(es): Circuitos terminais + reservas
+      const maxModsPerRow = Math.max(12, Math.floor((cabW - 120) / modW));
+      const circuitRows = [[]];
+      let usedMods = 0;
+      sum.results.forEach(c => {
+        if (usedMods + c.calc.polos > maxModsPerRow) {
+          circuitRows.push([]);
+          usedMods = 0;
+        }
+        circuitRows[circuitRows.length - 1].push({ kind: 'CIRC', c, polos: c.calc.polos });
+        usedMods += c.calc.polos;
+      });
+      for (let r = 0; r < sum.reservas; r++) {
+        if (usedMods + 1 > maxModsPerRow) {
+          circuitRows.push([]);
+          usedMods = 0;
+        }
+        circuitRows[circuitRows.length - 1].push({ kind: 'RES', polos: 1 });
+        usedMods += 1;
+      }
+
+      const rowGap = 152;
+      const showBarsDin = state.projeto.showNeutro || state.projeto.showTerra;
+      const cabH = Math.max(Math.round(realDim.hMm * 1.15), 115 + (1 + circuitRows.length) * rowGap + (showBarsDin ? 65 : 20));
+      const svgW = cabW + padX * 2;
+      const svgH = cabH + padTop + padBot;
+      const cx = svgW / 2;
+
+      const phaseHex = { R: '#18181b', S: '#dc2626', T: '#d97706' };
+      const screwSvg = (sx, sy) =>
+        `<circle cx="${sx}" cy="${sy}" r="4.2" fill="#e2e8f0" stroke="#475569" stroke-width="0.9"/>` +
+        `<line x1="${sx - 2.6}" y1="${sy - 2.6}" x2="${sx + 2.6}" y2="${sy + 2.6}" stroke="#475569" stroke-width="1"/>` +
+        `<line x1="${sx + 2.6}" y1="${sy - 2.6}" x2="${sx - 2.6}" y2="${sy + 2.6}" stroke="#475569" stroke-width="1"/>`;
+
+      let svg = `<svg viewBox="0 0 ${svgW} ${svgH}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">`;
+      svg += `<defs>
+        <pattern id="peStripe" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="12" height="12" fill="#16a34a"/>
+          <rect width="6" height="12" fill="#facc15"/>
+        </pattern>
+        <linearGradient id="dinRailGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#cbd5e1"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#64748b"/>
+        </linearGradient>
+        <linearGradient id="copperGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fdba74"/><stop offset="50%" stop-color="#ea580c"/><stop offset="100%" stop-color="#9a3412"/>
+        </linearGradient>
+        <linearGradient id="brassGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#ca8a04"/><stop offset="100%" stop-color="#854d0e"/>
+        </linearGradient>
+        <linearGradient id="bodyGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#f1f5f9"/><stop offset="20%" stop-color="#ffffff"/><stop offset="80%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e2e8f0"/>
+        </linearGradient>
+        <linearGradient id="leverGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#334155"/><stop offset="50%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/>
+        </linearGradient>
+      </defs>`;
+
+      // Moldura externa e interna realista do quadro
+      svg += `<rect x="${padX}" y="${padTop}" width="${cabW}" height="${cabH}" rx="20" fill="#ffffff" stroke="#cbd5e1" stroke-width="4"/>`;
+      svg += `<rect x="${padX + 14}" y="${padTop + 14}" width="${cabW - 28}" height="${cabH - 28}" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>`;
+      // Parafusos nos 4 cantos internos
+      svg += screwSvg(padX + 30, padTop + 30) + screwSvg(padX + cabW - 30, padTop + 30);
+      svg += screwSvg(padX + 30, padTop + cabH - 30) + screwSvg(padX + cabW - 30, padTop + cabH - 30);
+
+      // Plaqueta superior com nome do quadro
+      svg += `<rect x="${cx - 64}" y="${padTop - 10}" width="128" height="24" rx="5" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>`;
+      svg += `<text x="${cx}" y="${padTop + 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">${state.projeto.quadro}</text>`;
+      svg += `<text x="${cx}" y="${padTop + cabH + 22}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">Dimensões Reais: ${realDim.wMm} × ${realDim.hMm} × ${realDim.dMm} mm • ${quadroLabel}</text>`;
+
+      // Cabos de ENTRADA no topo (R, S, T, N, PE)
+      const topY = padTop + 82;
+      const dgStartX = padX + 68;
+      const dgW = 3 * modW - 2;
+      const dgScrewX = [
+        dgStartX + (dgW / 3) * 0.5,
+        dgStartX + (dgW / 3) * 1.5,
+        dgStartX + (dgW / 3) * 2.5
+      ];
+      const inCenterX = dgScrewX[1];
+      const showCabos = state.projeto.showCabos !== false;
+      svg += `<rect x="${inCenterX - 26}" y="12" width="52" height="16" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>`;
+      svg += `<text x="${inCenterX}" y="23" text-anchor="middle" font-size="8" font-weight="700" fill="#0f172a">Entrada</text>`;
+      if (showCabos) {
+        svg += `<line x1="${dgScrewX[0]}" y1="28" x2="${dgScrewX[0]}" y2="${topY + 10}" stroke="#18181b" stroke-width="4.5"/>`;
+        svg += `<line x1="${dgScrewX[1]}" y1="28" x2="${dgScrewX[1]}" y2="${topY + 10}" stroke="#dc2626" stroke-width="4.5"/>`;
+        svg += `<line x1="${dgScrewX[2]}" y1="28" x2="${dgScrewX[2]}" y2="${topY + 10}" stroke="#d97706" stroke-width="4.5"/>`;
+      }
+
+      const nInX = dgScrewX[2] + 34;
+      const peInX = nInX + 30;
+      svg += `<rect x="${nInX - 12}" y="12" width="24" height="16" rx="4" fill="#ffffff" stroke="#0284c7" stroke-width="1.1"/>`;
+      svg += `<text x="${nInX}" y="23" text-anchor="middle" font-size="8" font-weight="700" fill="#0284c7">N</text>`;
+      svg += `<rect x="${peInX - 12}" y="12" width="24" height="16" rx="4" fill="#ffffff" stroke="#16a34a" stroke-width="1.1"/>`;
+      svg += `<text x="${peInX}" y="23" text-anchor="middle" font-size="8" font-weight="700" fill="#16a34a">PE</text>`;
+      // Cabo PE descendo pela canaleta lateral direita (fora do trilho DIN) até o barramento de terra
+      const barY = padTop + cabH - 54;
+      const peRouteX = padX + cabW - 26;
+      const barW = Math.round((cabW - 140) / 2);
+      const nBarX = padX + 52;
+      const peBarX = padX + cabW - 52 - barW;
+      const peTargetX = state.projeto.showTerra ? (peBarX + barW - 18) : peRouteX;
+      if (showCabos) {
+        svg += `<path d="M ${peInX} 28 L ${peInX} ${padTop + 44} L ${peRouteX} ${padTop + 44} L ${peRouteX} ${barY + 10} L ${peTargetX} ${barY + 10}" fill="none" stroke="url(#peStripe)" stroke-width="4.5" stroke-linejoin="round"/>`;
+      }
+
+      // Trilho DIN superior: DG + IDR + DPS
+      svg += `<rect x="${padX + 46}" y="${topY + 34}" width="${cabW - 92}" height="36" fill="url(#dinRailGrad)" stroke="#475569" stroke-width="1"/>`;
+      let x1 = dgStartX;
+      let dgCenterX = dgStartX + dgW / 2;
+      let idrCenterX = dgStartX + dgW + 72;
+      const dgOutScrewX = [];
+      const idrScrewX = [];
+      const dpsXs = [];
+
+      topRow.forEach(d => {
+        const w = d.polos * modW - 2;
+        svg += `<rect x="${x1}" y="${topY}" width="${w}" height="102" rx="4" fill="url(#bodyGrad)" stroke="#64748b" stroke-width="1.2"/>`;
+        svg += `<rect x="${x1 + 2}" y="${topY + 19}" width="${w - 4}" height="64" rx="2" fill="none" stroke="#e2e8f0" stroke-width="0.9"/>`;
+        for (let p = 0; p < d.polos; p++) {
+          const px = x1 + (w / d.polos) * (p + 0.5);
+          svg += `<rect x="${px - 6.5}" y="${topY + 3}" width="13" height="14" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.6"/>`;
+          svg += `<rect x="${px - 6.5}" y="${topY + 85}" width="13" height="14" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.6"/>`;
+          svg += screwSvg(px, topY + 10);
+          svg += screwSvg(px, topY + 92);
+          svg += `<text x="${px}" y="${topY + 24}" text-anchor="middle" font-size="4.8" fill="#94a3b8">${p * 2 + 1}</text>`;
+          svg += `<text x="${px}" y="${topY + 82}" text-anchor="middle" font-size="4.8" fill="#94a3b8">${p * 2 + 2}</text>`;
+          if (d.kind === 'DG') dgOutScrewX.push(px);
+          if (d.kind === 'IDR') idrScrewX.push(px);
+        }
+
+        if (d.kind === 'DG') {
+          dgCenterX = x1 + w / 2;
+          svg += `<rect x="${x1 + 10}" y="${topY + 29}" width="${w - 20}" height="20" rx="2.5" fill="url(#leverGrad)"/>`;
+          svg += `<rect x="${x1 + 13}" y="${topY + 33}" width="${w - 26}" height="5" rx="1" fill="#2563eb"/>`;
+          svg += `<rect x="${x1 + w / 2 - 7}" y="${topY + 52}" width="14" height="5.5" rx="1" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.5"/>`;
+          svg += `<text x="${x1 + w / 2}" y="${topY + 69}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${d.sub}</text>`;
+          svg += `<text x="${x1 + w / 2}" y="${topY + 77}" text-anchor="middle" font-size="5.5" fill="#64748b">6kA 230/400V~</text>`;
+          svg += `<rect x="${x1 + 8}" y="${topY + 80}" width="${w - 16}" height="9" rx="1.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.6"/>`;
+          svg += `<text x="${x1 + w / 2}" y="${topY + 86.5}" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0284c7">DG</text>`;
+        } else if (d.kind === 'IDR') {
+          idrCenterX = x1 + w / 2;
+          svg += `<rect x="${x1 + 16}" y="${topY + 29}" width="22" height="24" rx="2.5" fill="url(#leverGrad)"/>`;
+          svg += `<line x1="${x1 + 19}" y1="${topY + 36}" x2="${x1 + 35}" y2="${topY + 36}" stroke="#64748b" stroke-width="1"/>`;
+          svg += `<rect x="${x1 + 21}" y="${topY + 56}" width="12" height="5" rx="1" fill="#dc2626"/>`;
+          svg += `<circle cx="${x1 + w - 26}" cy="${topY + 39}" r="10.5" fill="#facc15" stroke="#a16207" stroke-width="1.2"/>`;
+          svg += `<circle cx="${x1 + w - 26}" cy="${topY + 39}" r="8" fill="#fef08a" stroke="#ca8a04" stroke-width="0.6"/>`;
+          svg += `<text x="${x1 + w - 26}" y="${topY + 42}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f172a">T</text>`;
+          svg += `<text x="${x1 + w / 2}" y="${topY + 67}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">${d.sub}</text>`;
+          svg += `<rect x="${x1 + w / 2 - 24}" y="${topY + 70}" width="48" height="10" rx="2" fill="#1d4ed8"/>`;
+          svg += `<text x="${x1 + w / 2}" y="${topY + 77.5}" text-anchor="middle" font-size="6.2" font-weight="700" fill="#ffffff">${d.desc}</text>`;
+          svg += `<text x="${x1 + w / 2}" y="${topY + 87}" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0284c7">IDR</text>`;
+        } else {
+          dpsXs.push(x1 + w / 2);
+          svg += `<rect x="${x1 + 5}" y="${topY + 23}" width="${w - 10}" height="56" rx="2.5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.9"/>`;
+          svg += `<rect x="${x1 + w / 2 - 6}" y="${topY + 28}" width="12" height="7" rx="1" fill="#22c55e" stroke="#15803d" stroke-width="0.6"/>`;
+          svg += `<text x="${x1 + w / 2}" y="${topY + 45}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f172a">DPS</text>`;
+          svg += `<text x="${x1 + w / 2}" y="${topY + 53}" text-anchor="middle" font-size="6.2" font-weight="600" fill="#334155">20kA</text>`;
+          svg += `<text x="${x1 + w / 2}" y="${topY + 60}" text-anchor="middle" font-size="5" fill="#475569">275V Cl.II</text>`;
+          svg += `<text x="${x1 + w / 2}" y="${topY + 73}" text-anchor="middle" font-size="9">⚡</text>`;
+          svg += `<text x="${x1 + w / 2}" y="${topY + 87}" text-anchor="middle" font-size="6.3" font-weight="700" fill="#0284c7">${d.label}</text>`;
+        }
+        x1 += d.polos * modW;
+      });
+
+      // Interligação dos DPS (jumper/pente) descendo um único cabo verde/amarelo direto à Barra de Terra (PE)
+      if (showCabos && dpsXs.length > 0) {
+        const jumperY = topY + 116;
+        const firstDpsX = dpsXs[0];
+        const lastDpsX = dpsXs[dpsXs.length - 1];
+        dpsXs.forEach(dx => {
+          svg += `<line x1="${dx}" y1="${topY + 104}" x2="${dx}" y2="${jumperY}" stroke="url(#peStripe)" stroke-width="3.2"/>`;
+        });
+        svg += `<line x1="${firstDpsX}" y1="${jumperY}" x2="${lastDpsX}" y2="${jumperY}" stroke="url(#peStripe)" stroke-width="3.8" stroke-linecap="round"/>`;
+        const dpsDropX = state.projeto.showTerra ? (peBarX + 18) : peRouteX;
+        const dpsDropY = state.projeto.showTerra ? (barY + 10) : jumperY;
+        const dpsRouteX = padX + cabW - 36;
+        svg += `<path d="M ${lastDpsX} ${jumperY} L ${dpsRouteX} ${jumperY} L ${dpsRouteX} ${dpsDropY} L ${dpsDropX} ${dpsDropY}" fill="none" stroke="url(#peStripe)" stroke-width="3.8" stroke-linejoin="round"/>`;
+        if (state.projeto.showTerra) {
+          svg += `<circle cx="${dpsDropX}" cy="${dpsDropY}" r="3.2" fill="#16a34a" stroke="#ffffff" stroke-width="0.9"/>`;
+        }
+      }
+
+      // Interligação DG -> IDR (3 fases R, S, T saindo dos bornes inferiores do DG até os superiores do IDR)
+      // com derivação das fases R, S, T para os DPS ANTES do IDR (evita desarme indevido por surto)
+      // Interligação DG -> IDR (3 fases R, S, T) contornando o DG pela ESQUERDA (rota verde limpa, sem cruzar o vão entre DG e IDR)
+      if (showCabos && sum.hasDR && dgOutScrewX.length >= 3 && idrScrewX.length >= 3) {
+        const dgPhaseColors = ['#18181b', '#dc2626', '#d97706'];
+        for (let f = 0; f < 3; f++) {
+          const sx = dgOutScrewX[f];
+          const dx = idrScrewX[f];
+          const laneBottomY = topY + 104 + f * 4.5;
+          const leftSideX = dgStartX - 14 - f * 5;
+          const laneTopY = topY - 14 - f * 5;
+          const col = dgPhaseColors[f];
+          svg += `<path d="M ${sx} ${topY + 96} L ${sx} ${laneBottomY} L ${leftSideX} ${laneBottomY} L ${leftSideX} ${laneTopY} L ${dx} ${laneTopY} L ${dx} ${topY + 10}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
+          if (dpsXs[f] !== undefined) {
+            svg += `<circle cx="${dx}" cy="${laneTopY}" r="2.4" fill="${col}" stroke="#ffffff" stroke-width="0.6"/>`;
+            svg += `<path d="M ${dx} ${laneTopY} L ${dpsXs[f]} ${laneTopY} L ${dpsXs[f]} ${topY + 10}" fill="none" stroke="${col}" stroke-width="2.0" stroke-linejoin="round"/>`;
+          }
+        }
+      } else if (showCabos && !sum.hasDR && dgScrewX.length >= 3) {
+        // Sem IDR: deriva os DPS diretamente da entrada superior das fases R, S, T
+        const dgPhaseColors = ['#18181b', '#dc2626', '#d97706'];
+        for (let f = 0; f < 3; f++) {
+          if (dpsXs[f] !== undefined) {
+            const laneTopY = topY - 14 - f * 5;
+            const col = dgPhaseColors[f];
+            svg += `<circle cx="${dgScrewX[f]}" cy="${laneTopY}" r="2.4" fill="${col}" stroke="#ffffff" stroke-width="0.6"/>`;
+            svg += `<path d="M ${dgScrewX[f]} ${laneTopY} L ${dpsXs[f]} ${laneTopY} L ${dpsXs[f]} ${topY + 10}" fill="none" stroke="${col}" stroke-width="2.0" stroke-linejoin="round"/>`;
+          }
+        }
+      }
+
+      // Fio azul de Neutro: entrada -> borne N do IDR (4º parafuso) -> Barra N pela canaleta esquerda
+      const nRouteX = padX + 26;
+      const idrNX = idrScrewX.length >= 4 ? idrScrewX[3] : idrCenterX;
+      if (showCabos && sum.hasDR) {
+        const nTopY = padTop + 49;
+        const nTargetX = state.projeto.showNeutro ? (nBarX + 18) : nRouteX;
+        const nTargetY = state.projeto.showNeutro ? (barY + 10) : (topY + 117);
+        if (dpsXs.length >= 4) {
+          svg += `<path d="M ${nInX} 28 L ${nInX} ${nTopY} L ${dpsXs[3]} ${nTopY} L ${dpsXs[3]} ${topY + 10}" fill="none" stroke="#0284c7" stroke-width="3.2" stroke-linejoin="round"/>`;
+          svg += `<circle cx="${idrNX}" cy="${nTopY}" r="2.6" fill="#0284c7" stroke="#ffffff" stroke-width="0.6"/>`;
+          svg += `<line x1="${idrNX}" y1="${nTopY}" x2="${idrNX}" y2="${topY + 10}" stroke="#0284c7" stroke-width="3.2"/>`;
+        } else {
+          svg += `<path d="M ${nInX} 28 L ${nInX} ${nTopY} L ${idrNX} ${nTopY} L ${idrNX} ${topY + 10}" fill="none" stroke="#0284c7" stroke-width="3.2" stroke-linejoin="round"/>`;
+        }
+        // Saída do Neutro do IDR (tracejada) -> Barra N pela esquerda
+        svg += `<path d="M ${idrNX} ${topY + 96} L ${idrNX} ${topY + 117} L ${nRouteX} ${topY + 117} L ${nRouteX} ${nTargetY} L ${nTargetX} ${nTargetY}" fill="none" stroke="#0284c7" stroke-width="3.2" stroke-dasharray="6 4" stroke-linejoin="round"/>`;
+      } else if (showCabos) {
+        const nTopY = padTop + 49;
+        const nTargetX = state.projeto.showNeutro ? (nBarX + 18) : nRouteX;
+        const nTargetY = state.projeto.showNeutro ? (barY + 10) : (topY + 117);
+        if (dpsXs.length >= 4) {
+          svg += `<path d="M ${nInX} 28 L ${nInX} ${nTopY} L ${dpsXs[3]} ${nTopY} L ${dpsXs[3]} ${topY + 10}" fill="none" stroke="#0284c7" stroke-width="3.2" stroke-linejoin="round"/>`;
+          svg += `<circle cx="${nInX}" cy="${nTopY}" r="2.6" fill="#0284c7" stroke="#ffffff" stroke-width="0.6"/>`;
+        }
+        svg += `<path d="M ${nInX} ${nTopY} L ${nRouteX} ${nTopY} L ${nRouteX} ${nTargetY} L ${nTargetX} ${nTargetY}" fill="none" stroke="#0284c7" stroke-width="3.2" stroke-linejoin="round"/>`;
+      }
+
+      // Barras de Neutro (N) e Terra (PE) na base do quadro
+      if (state.projeto.showNeutro) {
+        svg += `<rect x="${nBarX}" y="${barY}" width="${barW}" height="20" rx="3" fill="url(#brassGrad)" stroke="#0284c7" stroke-width="1.6"/>`;
+        svg += `<text x="${nBarX + barW / 2}" y="${barY - 5}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0369a1">BARRA DE NEUTRO (N)</text>`;
+        const nBornes = Math.max(6, sum.results.length);
+        for (let b = 0; b < nBornes; b++) {
+          svg += screwSvg(nBarX + 16 + (b * (barW - 32)) / Math.max(1, nBornes - 1), barY + 10);
+        }
+      }
+      if (state.projeto.showTerra) {
+        svg += `<rect x="${peBarX}" y="${barY}" width="${barW}" height="20" rx="3" fill="url(#brassGrad)" stroke="#16a34a" stroke-width="1.6"/>`;
+        svg += `<text x="${peBarX + barW / 2}" y="${barY - 5}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#15803d">BARRA DE TERRA (PE)</text>`;
+        const peBornes = Math.max(6, sum.results.length);
+        for (let b = 0; b < peBornes; b++) {
+          svg += screwSvg(peBarX + 16 + (b * (barW - 32)) / Math.max(1, peBornes - 1), barY + 10);
+        }
+      }
+
+      // Trilho(s) DIN inferior(es): Barramento Pente + Conectores Frontais R/S/T + Disjuntores dos Circuitos
+      circuitRows.forEach((row, rIdx) => {
+        const ry = topY + (rIdx + 1) * rowGap;
+        const rowMods = row.reduce((acc, d) => acc + d.polos, 0);
+        const rowW = rowMods * modW;
+        const startX = dgStartX;
+
+        // Trilho metálico DIN
+        svg += `<rect x="${padX + 46}" y="${ry + 34}" width="${cabW - 92}" height="36" fill="url(#dinRailGrad)" stroke="#475569" stroke-width="1"/>`;
+
+        // Barramento Pente de Cobre + Conectores Frontais R, S, T no 1º trilho de circuitos
+        if (state.projeto.showPente && rowMods > 0) {
+          const penteY = ry - 8;
+          svg += `<rect x="${startX}" y="${penteY}" width="${rowW - 2}" height="9" rx="2.5" fill="url(#copperGrad)" stroke="#9a3412" stroke-width="0.9"/>`;
+          if (rIdx === 0 && showCabos) {
+            const pColors = ['#18181b', '#dc2626', '#d97706'];
+            const pLabels = ['R', 'S', 'T'];
+            const srcScrews = (sum.hasDR && idrScrewX.length >= 3) ? idrScrewX : dgOutScrewX;
+            for (let fc = 0; fc < 3; fc++) {
+              const conX = startX + fc * modW + modW / 2 - 1;
+              const col = pColors[fc];
+              // Conector frontal (6 a 25 mm²) com letra R/S/T centralizada
+              svg += `<rect x="${conX - 7}" y="${penteY - 12}" width="14" height="14" rx="2" fill="#e2e8f0" stroke="#334155" stroke-width="1"/>`;
+              svg += `<text x="${conX}" y="${penteY - 2}" text-anchor="middle" font-size="6.8" font-weight="700" fill="${col}">${pLabels[fc]}</text>`;
+              if (srcScrews[fc] !== undefined) {
+                const sx = srcScrews[fc];
+                const laneY = topY + 120 + fc * 4;
+                svg += `<path d="M ${sx} ${topY + 96} L ${sx} ${laneY} L ${conX} ${laneY} L ${conX} ${penteY - 12}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
+              }
+            }
+          }
+        }
+
+        // Desenha cada disjuntor de circuito ou reserva
+        let xr = startX;
+        row.forEach(d => {
+          const w = d.polos * modW - 2;
+          svg += `<rect x="${xr}" y="${ry}" width="${w}" height="102" rx="4" fill="url(#bodyGrad)" stroke="#64748b" stroke-width="1.2"/>`;
+          svg += `<rect x="${xr + 2}" y="${ry + 19}" width="${w - 4}" height="64" rx="2" fill="none" stroke="#e2e8f0" stroke-width="0.9"/>`;
+
+          for (let p = 0; p < d.polos; p++) {
+            const px = xr + (w / d.polos) * (p + 0.5);
+            svg += `<rect x="${px - 6.5}" y="${ry + 3}" width="13" height="14" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.6"/>`;
+            svg += `<rect x="${px - 6.5}" y="${ry + 85}" width="13" height="14" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.6"/>`;
+            svg += screwSvg(px, ry + 10);
+            svg += screwSvg(px, ry + 92);
+            svg += `<text x="${px}" y="${ry + 24}" text-anchor="middle" font-size="4.8" fill="#94a3b8">${p * 2 + 1}</text>`;
+            svg += `<text x="${px}" y="${ry + 82}" text-anchor="middle" font-size="4.8" fill="#94a3b8">${p * 2 + 2}</text>`;
+          }
+
+          if (d.kind === 'CIRC') {
+            const c = d.c;
+            svg += `<rect x="${xr + 7}" y="${ry + 29}" width="${w - 14}" height="20" rx="2.5" fill="url(#leverGrad)"/>`;
+            if (d.polos > 1) {
+              svg += `<rect x="${xr + 10}" y="${ry + 33}" width="${w - 20}" height="4" rx="1" fill="#2563eb"/>`;
+            }
+            svg += `<rect x="${xr + w / 2 - 6}" y="${ry + 52}" width="12" height="5" rx="1" fill="#dc2626"/>`;
+            svg += `<text x="${xr + w / 2}" y="${ry + 67}" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">${c.calc.curva}${c.calc.disjuntor}</text>`;
+            svg += `<text x="${xr + w / 2}" y="${ry + 74}" text-anchor="middle" font-size="5" fill="#64748b">3kA${c.drExclusivo ? ' • IDR' : ''}</text>`;
+            svg += `<rect x="${xr + 4}" y="${ry + 77}" width="${w - 8}" height="8" rx="1.2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.6"/>`;
+            svg += `<text x="${xr + w / 2}" y="${ry + 83}" text-anchor="middle" font-size="5.6" font-weight="700" fill="#0284c7">${c.id}</text>`;
+
+            // Etiqueta de saída logo abaixo do disjuntor
+            if (showCabos) {
+              const outX = xr + w / 2;
+              const fCol = phaseHex[c.fases[0]] || '#18181b';
+              svg += `<line x1="${outX}" y1="${ry + 97}" x2="${outX}" y2="${ry + 112}" stroke="${fCol}" stroke-width="2.6"/>`;
+              svg += `<rect x="${outX - 10}" y="${ry + 112}" width="20" height="11" rx="2.5" fill="#ffffff" stroke="#0f172a" stroke-width="0.9"/>`;
+              svg += `<text x="${outX}" y="${ry + 120}" text-anchor="middle" font-size="6.2" font-weight="700" fill="#0f172a">${c.id.replace('C', '')}</text>`;
+            }
+          } else {
+            // Módulo Reserva
+            svg += `<text x="${xr + w / 2}" y="${ry + 54}" text-anchor="middle" font-size="6.5" font-weight="600" fill="#94a3b8">RES</text>`;
+          }
+          xr += d.polos * modW;
+        });
+      });
+
+      svg += `</svg>`;
+      return svg;
+    }
+
+    // Geração Vetorial SVG: Diagrama Unifilar Geral (Simbologia ABNT NBR 5444 / IEC 60617)
+    function buildUnifilarSvg(sum) {
+      const n = Math.max(1, sum.results.length);
+      const stepY = 50;
+      const width = 820;
+      const height = Math.max(320, 128 + n * stepY);
+      const busX = 240;
+      const topY = 76;
+      const botY = topY + (n - 1) * stepY + 34;
+      const phaseColor = { R: '#dc2626', S: '#d97706', T: '#0284c7' };
+
+      // Auxiliares de simbologia normativa
+      const drawBreakerSym = (x, y, color = '#0f172a') =>
+        `<path d="M ${x} ${y} Q ${x + 14} ${y - 13} ${x + 28} ${y}" fill="none" stroke="${color}" stroke-width="2"/>` +
+        `<line x1="${x + 10}" y1="${y - 9}" x2="${x + 18}" y2="${y - 17}" stroke="${color}" stroke-width="1.3"/>` +
+        `<line x1="${x + 18}" y1="${y - 9}" x2="${x + 10}" y2="${y - 17}" stroke="${color}" stroke-width="1.3"/>`;
+
+      const drawGroundSym = (x, y, color = '#16a34a') =>
+        `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 8}" stroke="${color}" stroke-width="1.5"/>` +
+        `<line x1="${x - 8}" y1="${y + 8}" x2="${x + 8}" y2="${y + 8}" stroke="${color}" stroke-width="1.6"/>` +
+        `<line x1="${x - 5.2}" y1="${y + 12}" x2="${x + 5.2}" y2="${y + 12}" stroke="${color}" stroke-width="1.4"/>` +
+        `<line x1="${x - 2.5}" y1="${y + 16}" x2="${x + 2.5}" y2="${y + 16}" stroke="${color}" stroke-width="1.2"/>`;
+
+      const drawWireMarks = (cx, y, numFases, hasNeutro) => {
+        let m = '';
+        let wx = cx - ((numFases + (hasNeutro ? 1 : 0) + 1) * 5) / 2;
+        // Fases (traços verticais)
+        for (let f = 0; f < numFases; f++) {
+          m += `<line x1="${wx}" y1="${y - 7}" x2="${wx}" y2="${y + 7}" stroke="#dc2626" stroke-width="1.4"/>`;
+          wx += 6;
+        }
+        // Neutro (traço com dobra em L no topo)
+        if (hasNeutro) {
+          m += `<line x1="${wx}" y1="${y - 7}" x2="${wx}" y2="${y + 7}" stroke="#0284c7" stroke-width="1.4"/>`;
+          m += `<line x1="${wx}" y1="${y - 7}" x2="${wx + 4}" y2="${y - 7}" stroke="#0284c7" stroke-width="1.4"/>`;
+          wx += 7;
+        }
+        // Proteção PE (traço com T no topo)
+        m += `<line x1="${wx}" y1="${y - 7}" x2="${wx}" y2="${y + 7}" stroke="#16a34a" stroke-width="1.4"/>`;
+        m += `<line x1="${wx - 3.2}" y1="${y - 7}" x2="${wx + 3.2}" y2="${y - 7}" stroke="#16a34a" stroke-width="1.4"/>`;
+        return m;
+      };
+
+      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">`;
+      svg += `<rect x="8" y="8" width="${width - 16}" height="${height - 16}" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>`;
+      svg += `<text x="24" y="32" font-size="12.5" font-weight="700" fill="#0f172a">DIAGRAMA UNIFILAR (ABNT NBR 5444) — ${state.projeto.quadro} (${state.projeto.tensaoSistema}V • ${sum.totalVA.toLocaleString('pt-BR')} VA)</text>`;
+
+      // Alimentador principal
+      const inY = topY + 14;
+      svg += `<line x1="28" y1="${inY}" x2="96" y2="${inY}" stroke="#0f172a" stroke-width="2.2"/>`;
+      svg += drawWireMarks(62, inY, 3, true);
+      svg += `<text x="28" y="${inY - 12}" font-size="8" font-weight="700" fill="#334155">VEM DO MEDIDOR</text>`;
+      svg += `<text x="28" y="${inY + 18}" font-size="7.5" fill="#475569">${sum.secaoGeral}mm² (3F+N+PE)</text>`;
+
+      // Disjuntor Geral (símbolo normativo)
+      svg += drawBreakerSym(96, inY, '#0f172a');
+      svg += `<text x="110" y="${inY + 16}" text-anchor="middle" font-size="8" font-weight="700" fill="#0f172a">DG 3P ${sum.geralA}A-C</text>`;
+      svg += `<line x1="124" y1="${inY}" x2="${busX}" y2="${inY}" stroke="#0f172a" stroke-width="2.2"/>`;
+
+      // DPS Classe II derivado antes do IDR (com símbolo de aterramento)
+      svg += `<circle cx="156" cy="${inY}" r="3" fill="#059669"/>`;
+      svg += `<line x1="156" y1="${inY}" x2="156" y2="${inY + 38}" stroke="#059669" stroke-width="1.6"/>`;
+      svg += `<rect x="142" y="${inY + 38}" width="28" height="22" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>`;
+      svg += `<line x1="146" y1="${inY + 56}" x2="166" y2="${inY + 42}" stroke="#059669" stroke-width="1.4"/>`;
+      svg += `<text x="156" y="${inY + 34}" text-anchor="middle" font-size="7" font-weight="700" fill="#065f46">DPS II</text>`;
+      svg += `<text x="156" y="${inY + 86}" text-anchor="middle" font-size="6.5" fill="#065f46">275V/20kA</text>`;
+      svg += drawGroundSym(156, inY + 60, '#059669');
+
+      // IDR geral (se habilitado e houver circuito com DR)
+      if (sum.hasDR) {
+        svg += `<circle cx="198" cy="${inY}" r="7.5" fill="#eef2ff" stroke="#4338ca" stroke-width="1.5"/>`;
+        svg += `<path d="M 191 ${inY} Q 198 ${inY - 11} 205 ${inY}" fill="none" stroke="#4338ca" stroke-width="1.4"/>`;
+        svg += `<text x="198" y="${inY + 18}" text-anchor="middle" font-size="7.2" font-weight="700" fill="#3730a3">IDR 4P</text>`;
+        svg += `<text x="198" y="${inY + 27}" text-anchor="middle" font-size="6.5" fill="#3730a3">${Math.max(40, sum.geralA)}A/30mA</text>`;
+      }
+
+      // Barramento principal vertical
+      svg += `<line x1="${busX}" y1="${topY}" x2="${busX}" y2="${botY}" stroke="#0f172a" stroke-width="4.5"/>`;
+      svg += `<text x="${busX}" y="${topY - 8}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f172a">BARR. R-S-T</text>`;
+
+      // Ramais / Circuitos com simbologia normativa
+      sum.results.forEach((c, idx) => {
+        const y = topY + 14 + idx * stepY;
+        const col = c.fases.length > 1 ? '#0f172a' : (phaseColor[c.fases[0]] || '#0f172a');
+
+        svg += `<circle cx="${busX}" cy="${y}" r="3.2" fill="${col}"/>`;
+        svg += `<line x1="${busX}" y1="${y}" x2="294" y2="${y}" stroke="${col}" stroke-width="1.8"/>`;
+
+        // Símbolo do Disjuntor Termomagnético (com toroide se DR exclusivo)
+        if (c.drExclusivo) {
+          svg += `<circle cx="308" cy="${y}" r="8" fill="#eef2ff" stroke="#4338ca" stroke-width="1.3"/>`;
+        }
+        svg += drawBreakerSym(294, y, c.dr ? '#4338ca' : '#0f172a');
+        svg += `<text x="308" y="${y + 15}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f172a">${c.calc.polos}P ${c.calc.disjuntor}A-${c.calc.curva}${c.drExclusivo ? ' (IDR)' : ''}</text>`;
+
+        // Linha de saída até a carga com marcas de fiação normativas
+        svg += `<line x1="322" y1="${y}" x2="424" y2="${y}" stroke="${col}" stroke-width="1.8"/>`;
+        svg += drawWireMarks(378, y, c.fases.length, c.sistema !== 'Trifásico');
+        svg += `<text x="378" y="${y - 12}" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#334155">${c.calc.secao}mm²</text>`;
+
+        // Identificação do circuito e carga
+        svg += `<rect x="424" y="${y - 14}" width="372" height="28" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>`;
+        svg += `<text x="434" y="${y - 2}" font-size="9" font-weight="700" fill="#0f172a">${c.id} — ${c.descricao}</text>`;
+        svg += `<text x="434" y="${y + 9}" font-size="7.5" font-family="JetBrains Mono, monospace" fill="#475569">${c.potencia.toLocaleString('pt-BR')} VA • ${c.fases.join('+')} (${c.tensao}V) • Ib=${c.calc.ib.toFixed(1)}A • ΔV=${c.calc.quedaPct.toFixed(1)}% • ${c.calc.eletroduto}</text>`;
+      });
+
+      svg += `</svg>`;
+      return svg;
+    }
+
+    // Geração Vetorial SVG: Diagrama Unifilar Geral (Padrão ABNT)
+    function buildUnifilarSvg(sum) {
+      const n = Math.max(1, sum.results.length);
+      const stepY = 48;
+      const width = 820;
+      const height = Math.max(300, 120 + n * stepY);
+      const busX = 225;
+      const topY = 78;
+      const botY = topY + (n - 1) * stepY + 28;
+      const phaseColor = { R: '#dc2626', S: '#d97706', T: '#0284c7' };
+
+      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">`;
+      svg += `<rect x="8" y="8" width="${width - 16}" height="${height - 16}" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>`;
+      svg += `<text x="24" y="34" font-size="13" font-weight="700" fill="#0f172a">DIAGRAMA UNIFILAR — ${state.projeto.quadro} (${state.projeto.tensaoSistema}V • ${sum.totalVA.toLocaleString('pt-BR')} VA)</text>`;
+
+      // Alimentador principal
+      const inY = topY + 14;
+      svg += `<line x1="28" y1="${inY}" x2="90" y2="${inY}" stroke="#0f172a" stroke-width="2.5"/>`;
+      svg += `<text x="28" y="${inY - 10}" font-size="8.5" font-weight="600" fill="#334155">VEM DO MEDIDOR</text>`;
+      svg += `<text x="28" y="${inY + 14}" font-size="8" fill="#475569">${sum.secaoGeral}mm² (3F+N+PE)</text>`;
+
+      // Disjuntor Geral
+      svg += `<rect x="90" y="${inY - 14}" width="64" height="28" rx="3" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>`;
+      svg += `<text x="122" y="${inY - 1}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffffff">DG 3P</text>`;
+      svg += `<text x="122" y="${inY + 10}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#38bdf8">${sum.geralA}A-C</text>`;
+      svg += `<line x1="154" y1="${inY}" x2="${busX}" y2="${inY}" stroke="#0f172a" stroke-width="2.5"/>`;
+
+      // DPS derivado do barramento
+      svg += `<line x1="185" y1="${inY}" x2="185" y2="${inY + 42}" stroke="#059669" stroke-width="1.8" stroke-dasharray="4 2"/>`;
+      svg += `<rect x="163" y="${inY + 42}" width="44" height="24" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>`;
+      svg += `<text x="185" y="${inY + 53}" text-anchor="middle" font-size="8" font-weight="700" fill="#065f46">DPS II</text>`;
+      svg += `<text x="185" y="${inY + 62}" text-anchor="middle" font-size="6.8" fill="#065f46">275V/20kA</text>`;
+
+      // IDR geral (se houver circuito com DR)
+      if (sum.hasDR) {
+        svg += `<rect x="163" y="${inY + 78}" width="44" height="24" rx="3" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.4"/>`;
+        svg += `<text x="185" y="${inY + 89}" text-anchor="middle" font-size="8" font-weight="700" fill="#3730a3">IDR 4P</text>`;
+        svg += `<text x="185" y="${inY + 98}" text-anchor="middle" font-size="6.8" fill="#3730a3">30mA</text>`;
+      }
+
+      // Barramento principal vertical
+      svg += `<line x1="${busX}" y1="${topY}" x2="${busX}" y2="${botY}" stroke="#0f172a" stroke-width="4.5"/>`;
+      svg += `<text x="${busX}" y="${topY - 8}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f172a">BARR. R-S-T</text>`;
+
+      // Ramais / Circuitos
+      sum.results.forEach((c, idx) => {
+        const y = topY + 14 + idx * stepY;
+        const col = c.fases.length > 1 ? '#0f172a' : (phaseColor[c.fases[0]] || '#0f172a');
+
+        // Derivação do barramento até o disjuntor
+        svg += `<circle cx="${busX}" cy="${y}" r="3.2" fill="${col}"/>`;
+        svg += `<line x1="${busX}" y1="${y}" x2="290" y2="${y}" stroke="${col}" stroke-width="1.8"/>`;
+
+        // Símbolo do Disjuntor Termomagnético
+        svg += `<rect x="290" y="${y - 12}" width="66" height="24" rx="3" fill="${c.dr ? '#eef2ff' : '#f8fafc'}" stroke="${c.dr ? '#4f46e5' : '#0f172a'}" stroke-width="1.3"/>`;
+        svg += `<text x="323" y="${y - 1}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f172a">${c.calc.polos}P ${c.calc.disjuntor}A-${c.calc.curva}</text>`;
+        svg += `<text x="323" y="${y + 9}" text-anchor="middle" font-size="6.8" fill="#475569">${c.dr ? 'c/ IDR 30mA' : 'DTM DIN'}</text>`;
+
+        // Linha de saída até a carga
+        svg += `<line x1="356" y1="${y}" x2="430" y2="${y}" stroke="${col}" stroke-width="1.8"/>`;
+
+        // Traços de fiação (representação simplificada Fase / Neutro / Terra)
+        svg += `<line x1="382" y1="${y - 7}" x2="386" y2="${y + 7}" stroke="#dc2626" stroke-width="1.3"/>`;
+        if (c.sistema !== 'Trifásico') {
+          svg += `<line x1="392" y1="${y - 7}" x2="396" y2="${y + 7}" stroke="#0284c7" stroke-width="1.3"/>`;
+        }
+        svg += `<line x1="402" y1="${y - 7}" x2="406" y2="${y + 7}" stroke="#16a34a" stroke-width="1.3"/>`;
+        svg += `<text x="394" y="${y - 11}" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#334155">${c.calc.secao}mm²</text>`;
+
+        // Identificação do circuito e carga
+        svg += `<rect x="430" y="${y - 14}" width="366" height="28" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>`;
+        svg += `<text x="440" y="${y - 2}" font-size="9" font-weight="700" fill="#0f172a">${c.id} — ${c.descricao}</text>`;
+        svg += `<text x="440" y="${y + 9}" font-size="7.5" font-family="JetBrains Mono, monospace" fill="#475569">${c.potencia.toLocaleString('pt-BR')} VA • ${c.fases.join('+')} (${c.tensao}V) • Ib=${c.calc.ib.toFixed(1)}A • ΔV=${c.calc.quedaPct.toFixed(1)}% • ${c.calc.eletroduto}</text>`;
+      });
+
+      svg += `</svg>`;
+      return svg;
+    }
+
+    // Consolidação da Lista de Materiais (BOM)
+    function renderBOM(sum) {
+      const protItems = [
+        { item: `Quadro de Distribuição de Embutir p/ ${sum.quadroComercial} módulos DIN`, un: 'un', qtd: 1 },
+        { item: `Disjuntor Geral Tripolar ${sum.geralA}A Curva C`, un: 'un', qtd: 1 },
+        { item: `DPS Classe II 275V / 20kA (3F+N)`, un: 'cj', qtd: 1 }
+      ];
+      if (sum.hasDR) {
+        protItems.push({ item: `Interruptor Diferencial Residual (IDR) Tetrapolar ${Math.max(40, sum.geralA)}A / 30mA`, un: 'un', qtd: 1 });
+      }
+
+      // Agrupa disjuntores por polos + corrente + curva
+      const brkMap = {};
+      const caboMap = {};
+
+      sum.results.forEach(c => {
+        const key = `Disjuntor DIN ${c.calc.polos === 1 ? 'Monopolar' : (c.calc.polos === 2 ? 'Bipolar' : 'Tripolar')} ${c.calc.disjuntor}A Curva ${c.calc.curva}`;
+        brkMap[key] = (brkMap[key] || 0) + 1;
+
+        const sec = c.calc.secao;
+        const mFase = Math.ceil(c.comp * 1.1 * c.fases.length);
+        const mNeutro = c.sistema === 'Trifásico' ? 0 : Math.ceil(c.comp * 1.1);
+        const mTerra = Math.ceil(c.comp * 1.1);
+
+        caboMap[`Cabo ${sec} mm² — Fase (Preto/Vermelho/Branco)`] = (caboMap[`Cabo ${sec} mm² — Fase (Preto/Vermelho/Branco)`] || 0) + mFase;
+        if (mNeutro > 0) caboMap[`Cabo ${sec} mm² — Neutro (Azul Claro)`] = (caboMap[`Cabo ${sec} mm² — Neutro (Azul Claro)`] || 0) + mNeutro;
+        caboMap[`Cabo ${sec} mm² — Proteção PE (Verde/Amarelo)`] = (caboMap[`Cabo ${sec} mm² — Proteção PE (Verde/Amarelo)`] || 0) + mTerra;
+      });
+
+      Object.entries(brkMap).forEach(([item, qtd]) => protItems.push({ item, un: 'un', qtd }));
+      protItems.push({ item: `Barramento Pente Trifásico + Terminais Tubulares (kit)`, un: 'cj', qtd: 1 });
+
+      const caboItems = Object.entries(caboMap).map(([item, qtd]) => ({ item, un: 'm', qtd }));
+
+      document.getElementById('bom-prot-tbody').innerHTML = protItems.map(r => `
+        <tr class="hover:bg-cad-800/40"><td class="px-4 py-2 text-slate-200">${r.item}</td><td class="px-4 py-2 text-center text-slate-400">${r.un}</td><td class="px-4 py-2 text-right font-mono font-semibold text-white">${r.qtd}</td></tr>
+      `).join('');
+
+      document.getElementById('bom-cabos-tbody').innerHTML = caboItems.map(r => `
+        <tr class="hover:bg-cad-800/40"><td class="px-4 py-2 text-slate-200">${r.item}</td><td class="px-4 py-2 text-center text-slate-400">${r.un}</td><td class="px-4 py-2 text-right font-mono font-semibold text-amber-300">${r.qtd}</td></tr>
+      `).join('');
+
+      return { protItems, caboItems };
+    }
+
+    // Montagem da Prancha Técnica
+    function renderPrancha(sum, dinSvg, unifilarSvg, bomData) {
+      document.getElementById('prancha-unifilar').innerHTML = unifilarSvg;
+      document.getElementById('prancha-din').innerHTML = dinSvg;
+
+      document.getElementById('prancha-tabela-cargas').innerHTML = `
+        <table class="w-full border-collapse border border-slate-400">
+          <thead class="bg-slate-200">
+            <tr>
+              <th class="border border-slate-400 px-1 py-0.5">Nº</th>
+              <th class="border border-slate-400 px-1 py-0.5 text-left">Descrição</th>
+              <th class="border border-slate-400 px-1 py-0.5">Fases</th>
+              <th class="border border-slate-400 px-1 py-0.5 text-right">Pot (VA)</th>
+              <th class="border border-slate-400 px-1 py-0.5 text-right">Ib (A)</th>
+              <th class="border border-slate-400 px-1 py-0.5">Cabo</th>
+              <th class="border border-slate-400 px-1 py-0.5">Disj.</th>
+              <th class="border border-slate-400 px-1 py-0.5 text-right">ΔV</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sum.results.map(c => `
+              <tr>
+                <td class="border border-slate-300 px-1 py-0.5 text-center font-bold">${c.id}</td>
+                <td class="border border-slate-300 px-1 py-0.5">${c.descricao}</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-center">${c.fases.join('+')}</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-right">${c.potencia}</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-right">${c.calc.ib.toFixed(1)}</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-center">${c.calc.secao}mm²</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-center">${c.calc.polos}P ${c.calc.disjuntor}A</td>
+                <td class="border border-slate-300 px-1 py-0.5 text-right">${c.calc.quedaPct.toFixed(1)}%</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      const topBom = [...bomData.protItems.slice(0, 6), ...bomData.caboItems.slice(0, 4)];
+      document.getElementById('prancha-bom').innerHTML = topBom.map(i => `
+        <div class="flex justify-between border-b border-dotted border-slate-300 py-0.5">
+          <span class="truncate pr-2">${i.item}</span>
+          <strong class="font-mono whitespace-nowrap">${i.qtd} ${i.un}</strong>
+        </div>
+      `).join('');
+
+      document.getElementById('carimbo-projeto').textContent = state.projeto.nome;
+      document.getElementById('carimbo-rt').textContent = state.projeto.rt;
+      document.getElementById('carimbo-quadro-info').textContent = `${state.projeto.quadro} • ${state.projeto.tensaoSistema}V • Geral 3P ${sum.geralA}A • Potência: ${sum.totalVA.toLocaleString('pt-BR')} VA`;
+      document.getElementById('carimbo-data').textContent = new Date().toLocaleDateString('pt-BR');
+    }
+
+    function updateSheetFormat() {
+      const f = document.getElementById('sheet-format').value;
+      const dims = { A1: '841 × 594 mm', A2: '594 × 420 mm', A3: '420 × 297 mm' };
+      document.getElementById('sheet-badge-format').textContent = `FOLHA: ${f} (${dims[f]}) • ESCALA: INDICADA`;
+    }
+
+    function printPrancha() {
+      switchTab('prancha');
+      setTimeout(() => window.print(), 150);
+    }
+
+    // ==================== MODAIS: PROJETO & CIRCUITOS ====================
+    function openConfigModal() {
+      document.getElementById('cfg-nome').value = state.projeto.nome;
+      document.getElementById('cfg-rt').value = state.projeto.rt;
+      document.getElementById('cfg-quadro').value = state.projeto.quadro;
+      document.getElementById('cfg-tensao').value = state.projeto.tensaoSistema;
+      document.getElementById('cfg-metodo').value = state.projeto.metodo;
+      document.getElementById('cfg-temp').value = String(state.projeto.temperatura);
+      document.getElementById('modal-config').classList.remove('hidden');
+    }
+    function closeConfigModal() {
+      document.getElementById('modal-config').classList.add('hidden');
+    }
+    function saveConfig(e) {
+      e.preventDefault();
+      state.projeto.nome = document.getElementById('cfg-nome').value.trim();
+      state.projeto.rt = document.getElementById('cfg-rt').value.trim();
+      state.projeto.quadro = document.getElementById('cfg-quadro').value.trim();
+      state.projeto.tensaoSistema = document.getElementById('cfg-tensao').value;
+      state.projeto.metodo = document.getElementById('cfg-metodo').value;
+      state.projeto.temperatura = parseInt(document.getElementById('cfg-temp').value, 10);
+      closeConfigModal();
+      renderAll();
+      showToast('Dados do projeto atualizados!');
+    }
+
+    function openCircuitModal(idx = -1) {
+      document.getElementById('c-edit-index').value = idx;
+      if (idx >= 0) {
+        const c = state.circuitos[idx];
+        document.getElementById('circuit-modal-title').textContent = `Editar Circuito ${c.id}`;
+        document.getElementById('c-id').value = c.id;
+        document.getElementById('c-desc').value = c.descricao;
+        document.getElementById('c-tipo').value = c.tipo;
+        document.getElementById('c-sistema').value = c.sistema;
+        document.getElementById('c-tensao').value = c.tensao;
+        document.getElementById('c-potencia').value = c.potencia;
+        document.getElementById('c-fp').value = c.fp;
+        document.getElementById('c-comp').value = c.comp;
+        document.getElementById('c-agrup').value = c.agrup;
+        document.getElementById('c-dr').checked = !!c.dr;
+        document.getElementById('c-dr-exclusivo').checked = !!c.drExclusivo;
+      } else {
+        const nextNum = String(state.circuitos.length + 1).padStart(2, '0');
+        document.getElementById('circuit-modal-title').textContent = 'Adicionar Circuito';
+        document.getElementById('c-id').value = `C${nextNum}`;
+        document.getElementById('c-desc').value = '';
+        document.getElementById('c-tipo').value = 'TUG';
+        document.getElementById('c-sistema').value = 'Monofásico';
+        syncCircuitVoltage();
+        document.getElementById('c-potencia').value = 1200;
+        document.getElementById('c-fp').value = 0.92;
+        document.getElementById('c-comp').value = 15;
+        document.getElementById('c-agrup').value = 2;
+        document.getElementById('c-dr').checked = true;
+        document.getElementById('c-dr-exclusivo').checked = false;
+      }
+      document.getElementById('modal-circuit').classList.remove('hidden');
+    }
+    function closeCircuitModal() {
+      document.getElementById('modal-circuit').classList.add('hidden');
+    }
+    function syncCircuitVoltage() {
+      const sis = document.getElementById('c-sistema').value;
+      const is220380 = state.projeto.tensaoSistema === '220/380';
+      document.getElementById('c-tensao').value = sis === 'Monofásico' ? (is220380 ? 220 : 127) : (is220380 ? 380 : 220);
+    }
+    function saveCircuit(e) {
+      e.preventDefault();
+      const idx = parseInt(document.getElementById('c-edit-index').value, 10);
+      const sis = document.getElementById('c-sistema').value;
+      const defaultFases = sis === 'Trifásico' ? ['R', 'S', 'T'] : (sis === 'Bifásico' ? ['R', 'S'] : ['R']);
+      const obj = {
+        id: document.getElementById('c-id').value.trim(),
+        descricao: document.getElementById('c-desc').value.trim(),
+        tipo: document.getElementById('c-tipo').value,
+        sistema: sis,
+        tensao: parseFloat(document.getElementById('c-tensao').value),
+        potencia: parseFloat(document.getElementById('c-potencia').value),
+        fp: parseFloat(document.getElementById('c-fp').value),
+        comp: parseFloat(document.getElementById('c-comp').value),
+        agrup: parseInt(document.getElementById('c-agrup').value, 10),
+        dr: document.getElementById('c-dr').checked,
+        drExclusivo: document.getElementById('c-dr-exclusivo').checked,
+        fases: idx >= 0 && state.circuitos[idx].sistema === sis ? state.circuitos[idx].fases : defaultFases
+      };
+      if (idx >= 0) {
+        state.circuitos[idx] = obj;
+      } else {
+        state.circuitos.push(obj);
+      }
+      closeCircuitModal();
+      renderAll();
+      showToast(`Circuito ${obj.id} salvo!`);
+    }
+    function deleteCircuit(idx) {
+      const id = state.circuitos[idx].id;
+      state.circuitos.splice(idx, 1);
+      renderAll();
+      showToast(`Circuito ${id} removido.`);
+    }
+
+    // ==================== EXPORTAÇÕES (.JSON, .CSV, .DXF) ====================
+    function downloadFile(filename, content, mime = 'text/plain;charset=utf-8') {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      const sum = computeSummary();
+      const payload = {
+        gerador: 'EletroCAD NBR 5410 — v2.0',
+        versao_app: APP_VERSION,
+        data: new Date().toISOString(),
+        projeto: state.projeto,
+        resumo: {
+          potencia_total_va: sum.totalVA,
+          disjuntor_geral_a: sum.geralA,
+          secao_alimentador_mm2: sum.secaoGeral,
+          quadro_comercial_modulos: sum.quadroComercial
+        },
+        circuitos: sum.results
+      };
+      downloadFile(`${state.projeto.quadro}_projeto_v2.json`, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('Arquivo .JSON (v2.0) exportado!');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.projeto && Array.isArray(data.circuitos)) {
+            state.projeto = data.projeto;
+            state.circuitos = data.circuitos.map(c => ({
+              id: c.id, descricao: c.descricao, tipo: c.tipo, sistema: c.sistema,
+              tensao: c.tensao, potencia: c.potencia, fp: c.fp, comp: c.comp,
+              agrup: c.agrup, dr: !!c.dr, fases: c.fases || ['R']
+            }));
+            renderAll();
+            showToast(`Projeto "${state.projeto.quadro}" importado com sucesso!`);
+          } else {
+            showToast('Formato JSON inválido.');
+          }
+        } catch {
+          showToast('Erro ao ler o arquivo JSON.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function exportCSV(type) {
+      const sum = computeSummary();
+      let csv = '';
+      if (type === 'cargas') {
+        csv = 'ID;Descricao;Tipo;Sistema;Tensao(V);Fases;Potencia(VA);FP;Ib(A);Comprimento(m);Agrupamento;Cabo(mm2);Disjuntor;DR;QuedaTensao(%)\n';
+        sum.results.forEach(c => {
+          csv += `${c.id};"${c.descricao}";${c.tipo};${c.sistema};${c.tensao};${c.fases.join('+')};${c.potencia};${c.fp};${c.calc.ib.toFixed(2)};${c.comp};${c.agrup};${c.calc.secao};${c.calc.polos}P ${c.calc.disjuntor}A-${c.calc.curva};${c.dr ? 'SIM' : 'NAO'};${c.calc.quedaPct.toFixed(2)}\n`;
+        });
+        downloadFile(`${state.projeto.quadro}_relacao_cargas.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8');
+        showToast('Relação de Cargas exportada em .CSV!');
+      } else {
+        const bom = renderBOM(sum);
+        csv = 'Categoria;Item;Unidade;Quantidade\n';
+        bom.protItems.forEach(i => csv += `Protecao/Quadro;"${i.item}";${i.un};${i.qtd}\n`);
+        bom.caboItems.forEach(i => csv += `Condutores;"${i.item}";${i.un};${i.qtd}\n`);
+        downloadFile(`${state.projeto.quadro}_lista_materiais.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8');
+        showToast('Lista de Materiais (BOM) exportada em .CSV!');
+      }
+    }
+
+    // Gerador DXF real (AutoCAD R12 compatível com qualquer versão CAD/Revit)
+    function exportDXF() {
+      const sum = computeSummary();
+      let entities = '';
+
+      const line = (x1, y1, x2, y2, layer) =>
+        `0\nLINE\n8\n${layer}\n10\n${x1}\n20\n${y1}\n30\n0\n11\n${x2}\n21\n${y2}\n31\n0\n`;
+      const rect = (x, y, w, h, layer) =>
+        line(x, y, x + w, y, layer) +
+        line(x + w, y, x + w, y + h, layer) +
+        line(x + w, y + h, x, y + h, layer) +
+        line(x, y + h, x, y, layer);
+      const text = (x, y, h, str, layer) =>
+        `0\nTEXT\n8\n${layer}\n10\n${x}\n20\n${y}\n30\n0\n40\n${h}\n1\n${String(str).replace(/[^\x20-\x7EÀ-ÿ]/g, '')}\n`;
+
+      // Moldura A3 (420 x 297 mm)
+      entities += rect(0, 0, 420, 297, 'ELE-CARIMBO');
+      entities += rect(20, 10, 390, 277, 'ELE-CARIMBO');
+
+      // Carimbo inferior direito
+      entities += rect(240, 10, 170, 40, 'ELE-CARIMBO');
+      entities += text(245, 40, 3.5, `PROJETO: ${state.projeto.nome.slice(0, 38)}`, 'ELE-TEXTO');
+      entities += text(245, 31, 3.0, `RT: ${state.projeto.rt.slice(0, 42)}`, 'ELE-TEXTO');
+      entities += text(245, 22, 3.0, `QUADRO: ${state.projeto.quadro} | ${state.projeto.tensaoSistema}V | GERAL 3P ${sum.geralA}A`, 'ELE-TEXTO');
+      entities += text(245, 14, 2.5, `PRANCHA ELE-01/01 - R00 - DATA: ${new Date().toLocaleDateString('pt-BR')}`, 'ELE-TEXTO');
+
+      // Diagrama Unifilar (lado esquerdo)
+      entities += text(30, 275, 4.0, `DIAGRAMA UNIFILAR - ${state.projeto.quadro}`, 'ELE-TEXTO');
+      const busX = 75;
+      const topY = 260;
+      const step = Math.min(18, 190 / Math.max(1, sum.results.length));
+      const botY = topY - (sum.results.length * step);
+
+      entities += line(30, topY - 10, 48, topY - 10, 'ELE-UNIFILAR');
+      entities += rect(48, topY - 14, 18, 8, 'ELE-UNIFILAR');
+      entities += text(50, topY - 12, 2.2, `DG ${sum.geralA}A`, 'ELE-TEXTO');
+      entities += line(66, topY - 10, busX, topY - 10, 'ELE-UNIFILAR');
+      entities += line(busX, topY, busX, botY, 'ELE-UNIFILAR');
+
+      sum.results.forEach((c, i) => {
+        const y = topY - 10 - i * step;
+        entities += line(busX, y, busX + 18, y, 'ELE-UNIFILAR');
+        entities += rect(busX + 18, y - 3.5, 20, 7, 'ELE-UNIFILAR');
+        entities += text(busX + 19.5, y - 1.5, 2.0, `${c.calc.polos}P ${c.calc.disjuntor}A`, 'ELE-TEXTO');
+        entities += line(busX + 38, y, busX + 55, y, 'ELE-UNIFILAR');
+        entities += text(busX + 58, y + 0.5, 2.3, `${c.id} ${c.descricao.slice(0, 24)}`, 'ELE-TEXTO');
+        entities += text(busX + 58, y - 3.2, 1.9, `${c.potencia}VA | ${c.fases.join('+')} | ${c.calc.secao}mm2`, 'ELE-TEXTO');
+      });
+
+      // Tabela de Cargas resumida (lado direito superior)
+      entities += text(240, 275, 4.0, 'RELACAO DE CARGAS (NBR 5410)', 'ELE-TEXTO');
+      entities += rect(240, 265, 160, 7, 'ELE-QUADRO');
+      entities += text(242, 267.5, 2.2, 'ID   DESCRICAO              VA    CABO  DISJ', 'ELE-TEXTO');
+      sum.results.forEach((c, i) => {
+        const y = 258 - i * 8;
+        entities += rect(240, y, 160, 8, 'ELE-QUADRO');
+        const rowTxt = `${c.id.padEnd(4)} ${c.descricao.slice(0, 18).padEnd(20)} ${String(c.potencia).padEnd(6)} ${String(c.calc.secao).padEnd(4)} ${c.calc.polos}P ${c.calc.disjuntor}A`;
+        entities += text(242, y + 2.8, 2.0, rowTxt, 'ELE-TEXTO');
+      });
+
+      const dxf = `0\nSECTION\n2\nHEADER\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n4\n` +
+        `0\nLAYER\n2\nELE-UNIFILAR\n70\n0\n62\n1\n6\nCONTINUOUS\n` +
+        `0\nLAYER\n2\nELE-QUADRO\n70\n0\n62\n5\n6\nCONTINUOUS\n` +
+        `0\nLAYER\n2\nELE-TEXTO\n70\n0\n62\n7\n6\nCONTINUOUS\n` +
+        `0\nLAYER\n2\nELE-CARIMBO\n70\n0\n62\n3\n6\nCONTINUOUS\n` +
+        `0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${entities}0\nENDSEC\n0\nEOF\n`;
+
+      downloadFile(`${state.projeto.quadro}_prancha.dxf`, dxf, 'application/dxf');
+      showToast('Arquivo .DXF (AutoCAD) gerado com layers ELE-*!');
+    }
+
+    // Inicialização
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
